@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<style>
+g { transform-origin:60px 60px }
+@media(prefers-reduced-motion:reduce){ g{animation:none!important} }
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flash{to{opacity:.08}}
+@keyframes beat{to{transform:scaleY(.28)}}
+@keyframes lift{to{transform:translateY(-9px)}}
+@keyframes eclipse{from{transform:translateX(-16px)}to{transform:translateX(16px)}}
+</style>
+<g style="animation:lift 1.2s ease-in-out alternate 0s infinite"><circle cx="15" cy="60" r="7.2" fill="#ff7028"/></g>
+<g style="animation:lift 1.2s ease-in-out alternate -0.3s infinite"><circle cx="30" cy="74.30500674173425" r="7.2" fill="#ff658d"/></g>
+<g style="animation:lift 1.2s ease-in-out alternate -0.6s infinite"><circle cx="45" cy="75.45805625603658" r="7.2" fill="#ba9cff"/></g>
+<g style="animation:lift 1.2s ease-in-out alternate -0.8999999999999999s infinite"><circle cx="60" cy="62.39904013701774" r="7.2" fill="#78e8fe"/></g>
+<g style="animation:lift 1.2s ease-in-out alternate -1.2s infinite"><circle cx="75" cy="47.13435757976522" r="7.2" fill="#ff7028"/></g>
+<g style="animation:lift 1.2s ease-in-out alternate -1.5s infinite"><circle cx="90" cy="43.69828733072664" r="7.2" fill="#ff658d"/></g>
+<g style="animation:lift 1.2s ease-in-out alternate -1.7999999999999998s infinite"><circle cx="105" cy="55.24993653061826" r="7.2" fill="#ba9cff"/></g><g style="animation:lift 1.2s ease-in-out alternate -1s infinite"><circle cx="15" cy="60" r="6.6" fill="#bcfb58"/></g>
+<g style="animation:lift 1.2s ease-in-out alternate -1.3s infinite"><circle cx="30" cy="45.69499325826576" r="6.6" fill="#78e8fe"/></g>
+<g style="animation:lift 1.2s ease-in-out alternate -1.6s infinite"><circle cx="45" cy="44.541943743963415" r="6.6" fill="#fff4d8"/></g>
+<g style="animation:lift 1.2s ease-in-out alternate -1.9s infinite"><circle cx="60" cy="57.60095986298226" r="6.6" fill="#bcfb58"/></g>
+<g style="animation:lift 1.2s ease-in-out alternate -2.2s infinite"><circle cx="75" cy="72.86564242023478" r="6.6" fill="#78e8fe"/></g>
+<g style="animation:lift 1.2s ease-in-out alternate -2.5s infinite"><circle cx="90" cy="76.30171266927336" r="6.6" fill="#fff4d8"/></g>
+<g style="animation:lift 1.2s ease-in-out alternate -2.8s infinite"><circle cx="105" cy="64.75006346938174" r="6.6" fill="#bcfb58"/></g></svg>

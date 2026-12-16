@@ -1,0 +1,95 @@
+[data-ascii-wallpaper] {
+  --ascii-surface-intensity: var(--ascii-intensity);
+  z-index: -1;
+  color: var(--color-foreground);
+  clip-path: inset(0);
+}
+
+[data-ascii-wallpaper="sidebar"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(1.7px);
+  mask: var(--ascii-focus, none) center / 100% 100% no-repeat;
+}
+
+[data-ascii-wallpaper] canvas {
+  position: absolute;
+  inset: 0;
+  opacity: min(0.45, calc(var(--ascii-surface-intensity) * 2.45));
+}
+
+[data-ascii-wallpaper="preview"] {
+  z-index: 0;
+}
+
+/* The same window-sized field is clipped by each panel. */
+[data-ascii-field] {
+  position: fixed;
+  inset: 0;
+}
+[data-ascii-wallpaper="preview"] [data-ascii-field] {
+  position: absolute;
+}
+
+/* Transformed drawers establish their own viewport. */
+[data-thread-details-panel="drawer"] [data-ascii-field],
+[data-mobile="true"][data-sidebar="sidebar"] [data-ascii-field] {
+  position: absolute;
+  width: 100dvw;
+  height: 100dvh;
+}
+[data-thread-details-panel="drawer"] [data-ascii-field] {
+  left: auto;
+}
+[data-mobile="true"][data-sidebar="sidebar"] [data-ascii-field] {
+  top: calc(-1 * env(safe-area-inset-top));
+  right: auto;
+}
+
+[data-ascii-field]::before,
+[data-ascii-field] > span {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background-color: currentColor;
+  mask: var(--ascii-ink) center / cover no-repeat;
+  opacity: var(--ascii-surface-intensity);
+}
+
+[data-ascii-field] > span {
+  mask-image: var(--ascii-accents);
+  background-color: transparent;
+  overflow: clip;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-ascii-field] > span::before,
+  [data-ascii-field] > span::after {
+    position: absolute;
+    content: "";
+    inset: -10% auto -10% 0;
+    width: 36%;
+    background-color: currentColor;
+    border-radius: 50%;
+    animation: ascii-swell var(--ascii-shimmer-duration) ease-in-out var(--ascii-shimmer-delay, 0ms)
+      infinite alternate;
+    animation-play-state: var(--visible-animation-state, paused);
+  }
+  [data-ascii-field] > span::after {
+    animation-direction: alternate-reverse;
+    animation-duration: calc(1.45 * var(--ascii-shimmer-duration));
+  }
+}
+@keyframes ascii-swell {
+  0% {
+    opacity: 0.08;
+    transform: translateX(-82%) skewX(-22deg);
+  }
+  42% {
+    opacity: 0.94;
+  }
+  100% {
+    opacity: 0.2;
+    transform: translateX(266%) skewX(15deg);
+  }
+}

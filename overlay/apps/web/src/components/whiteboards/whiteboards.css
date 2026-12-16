@@ -1,0 +1,446 @@
+.wb-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 28px 20px;
+}
+.wb-thumb,
+.wb-canvas {
+  --wb-dot: color-mix(in srgb, var(--foreground) 17%, transparent);
+  background: color-mix(in srgb, var(--background) 97%, var(--muted-foreground));
+}
+.wb-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  height: 168px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  transition:
+    border-color 0.18s,
+    transform 0.18s;
+}
+button:hover .wb-thumb,
+button.wb-thumb:hover {
+  transform: translateY(-2px);
+  border-color: var(--muted-foreground);
+}
+.wb-project {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  min-width: 0;
+  max-width: min(36vw, 170px);
+  padding: 6px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  outline: none;
+}
+.wb-project svg {
+  flex-shrink: 0;
+}
+.wb-project:hover,
+.wb-project[data-popup-open] {
+  background: var(--muted);
+}
+.wb-search {
+  width: 280px;
+  padding: 6px;
+  gap: 5px;
+}
+.wb-search label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 9px;
+  color: var(--muted-foreground);
+  background: var(--muted);
+  border-radius: 7px;
+}
+.wb-search label input {
+  flex: 1;
+  padding: 8px 0;
+  color: var(--foreground);
+  background: transparent;
+  outline: none;
+}
+
+.wb-canvas {
+  container-type: inline-size;
+  isolation: isolate;
+  --wb-bottom: max(16px, env(safe-area-inset-bottom));
+}
+.wb-dock,
+.wb-menu {
+  position: absolute;
+  z-index: 11;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow:
+    0 4px 18px #0001,
+    0 1px 3px #0001;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  font-size: 13px;
+  max-width: calc(100% - 24px);
+  overflow: auto;
+  scrollbar-width: none;
+  animation: wb-in 0.16s ease-out;
+}
+.wb-dock i {
+  height: 18px;
+  width: 1px;
+  background: var(--border);
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+.wb-dock button[aria-pressed="true"] {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+.wb-dock button {
+  flex-shrink: 0;
+}
+.wb-tools,
+.wb-selection,
+.wb-status {
+  left: 50%;
+  translate: -50% 0;
+}
+.wb-tools {
+  bottom: var(--wb-bottom);
+}
+.wb-zoom {
+  bottom: var(--wb-bottom);
+  right: 16px;
+}
+.wb-selection {
+  top: 14px;
+  gap: 6px;
+  padding-inline: 10px;
+}
+.wb-status {
+  top: 70px;
+  gap: 8px;
+  padding-inline: 12px;
+  z-index: 15;
+}
+.wb-menu {
+  top: 10px;
+  right: 14px;
+  align-items: stretch;
+  flex-direction: column;
+  min-width: min(244px, 90%);
+  max-height: 70%;
+  border-radius: 12px;
+}
+.wb-menu > button:not([data-slot]),
+.wb-menu .wb-project {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  text-align: left;
+  max-width: 300px;
+  cursor: pointer;
+}
+.wb-menu > button:hover {
+  background: var(--accent);
+}
+.wb-menu svg {
+  height: 16px;
+  width: 16px;
+}
+.wb-menu input,
+.wb-selection input {
+  padding: 8px;
+  min-width: 0;
+  border-radius: 7px;
+  outline-color: var(--ring);
+  background: var(--muted);
+}
+.wb-canvas .react-flow {
+  --xy-edge-stroke: var(--muted-foreground);
+  --xy-edge-stroke-width: 1.75;
+  --xy-edge-stroke-selected: var(--primary);
+  --xy-edge-label-color: var(--foreground);
+  --xy-edge-label-background-color: var(--popover);
+  --xy-handle-background-color: var(--primary);
+  --xy-handle-border-color: var(--background);
+  --xy-resize-background-color: var(--primary);
+  --xy-minimap-background-color: var(--popover);
+  --xy-connectionline-stroke: var(--primary);
+}
+.wb-canvas .react-flow__minimap {
+  bottom: 60px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.wb-canvas .react-flow__handle {
+  opacity: 0;
+  width: 11px;
+  height: 11px;
+  transition: opacity 0.15s;
+}
+.wb-canvas .selected .react-flow__handle {
+  opacity: 0.6;
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+.wb-canvas .react-flow__handle:hover,
+.wb-canvas .react-flow__handle.connectingfrom,
+.wb-canvas .react-flow__handle.connectingto {
+  opacity: 1;
+}
+.wb-canvas .react-flow__resize-control.handle {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.wb-canvas .react-flow__node.selected {
+  outline: 1.5px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+.wb-canvas .react-flow__resize-control.line {
+  border-color: transparent;
+}
+.wb-card,
+.wb-swatch {
+  --wb-color: var(--muted-foreground);
+}
+.wb-card[data-color="yellow"],
+.wb-swatch[data-color="yellow"] {
+  --wb-color: var(--warning);
+}
+.wb-card[data-color="green"],
+.wb-swatch[data-color="green"] {
+  --wb-color: var(--success);
+}
+.wb-card[data-color="blue"],
+.wb-swatch[data-color="blue"] {
+  --wb-color: var(--info);
+}
+.wb-card[data-color="purple"],
+.wb-swatch[data-color="purple"] {
+  --wb-color: var(--color-violet-500);
+}
+.wb-card[data-color="red"],
+.wb-swatch[data-color="red"] {
+  --wb-color: var(--destructive);
+}
+.wb-swatch {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--wb-color) 64%, var(--popover));
+  border: 1px solid var(--wb-color);
+}
+.wb-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  border: 1px solid color-mix(in srgb, var(--wb-color) 40%, var(--border));
+  background: color-mix(in srgb, var(--wb-color) 7%, var(--card));
+  border-radius: 12px;
+  color: var(--foreground);
+  padding: 16px;
+  box-shadow: 0 2px 6px #0000000a;
+  transition: background-color 0.18s;
+}
+.wb-note,
+.wb-shape {
+  background: color-mix(in srgb, var(--wb-color) 22%, var(--card));
+}
+.wb-note {
+  border-radius: 6px 6px 14px 6px;
+  padding: 18px;
+}
+.wb-text,
+.wb-drawing {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-weight: 600;
+}
+.wb-text:not([data-color="neutral"]),
+.wb-drawing:not([data-color="neutral"]) {
+  color: color-mix(in srgb, var(--wb-color) 78%, var(--foreground));
+}
+.wb-drawing {
+  overflow: visible;
+  padding: 0;
+}
+.wb-drawing svg {
+  overflow: visible;
+}
+.wb-shape {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-weight: 500;
+}
+.wb-shape[data-shape="ellipse"] {
+  border-radius: 50%;
+}
+.wb-shape[data-shape="diamond"] {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  padding-inline: 24%;
+}
+.wb-card textarea,
+.wb-copy,
+.wb-md {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  scrollbar-width: none;
+  white-space: pre-wrap;
+  resize: none;
+  outline: none;
+  background: transparent;
+  text-align: inherit;
+  color: inherit;
+  font: inherit;
+}
+.wb-copy {
+  pointer-events: none;
+}
+.wb-shape .wb-copy {
+  height: auto;
+  max-height: 100%;
+}
+.wb-image,
+.wb-video {
+  padding: 0;
+}
+.wb-image img,
+.wb-video video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.wb-code {
+  font-family: var(--font-mono);
+  background: var(--code-background, var(--card));
+}
+.wb-md {
+  white-space: normal;
+}
+.wb-md :is(h1, h2, h3) {
+  font-size: 1.22em;
+  font-weight: 600;
+  margin-bottom: 0.5em;
+}
+.wb-md :is(ul, ol) {
+  padding-left: 1.3em;
+  list-style: revert;
+}
+.wb-md p {
+  margin-bottom: 0.55em;
+}
+.wb-md a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+.wb-md code,
+.wb-md pre {
+  background: var(--muted);
+  font-size: 0.9em;
+}
+.wb-md :is(th, td) {
+  border: 1px solid var(--border);
+  padding: 4px;
+}
+@keyframes wb-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@container (max-width:940px) {
+  .wb-zoom {
+    bottom: calc(var(--wb-bottom) + 56px);
+    right: 12px;
+  }
+  .wb-canvas .react-flow__minimap {
+    bottom: 112px;
+  }
+}
+@media (pointer: coarse) {
+  .wb-dock button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .wb-tools {
+    scroll-snap-type: x proximity;
+  }
+  .wb-zoom {
+    bottom: calc(var(--wb-bottom) + 64px);
+  }
+  .wb-swatch {
+    min-width: 26px !important;
+    min-height: 26px !important;
+  }
+  .wb-canvas input {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wb-dock,
+  .wb-menu,
+  .wb-card,
+  .wb-thumb {
+    animation: none;
+    transition: none;
+  }
+}
+.wb-card * {
+  scrollbar-width: none;
+}
+.wb-card.wb-video {
+  padding-top: 18px;
+  cursor: grab;
+}
+.wb-video::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: calc(50% - 14px);
+  width: 28px;
+  height: 3px;
+  border-radius: 4px;
+  background: var(--border);
+}
+.wb-project:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--muted-foreground);
+}
+.wb-menu button:not(.wb-project):focus-visible,
+.wb-dock button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+@media (prefers-contrast: more) {
+  .wb-card,
+  .wb-dock,
+  .wb-thumb,
+  .wb-menu {
+    border-color: var(--foreground);
+  }
+  .wb-canvas {
+    --wb-dot: color-mix(in srgb, var(--foreground) 34%, transparent);
+  }
+}

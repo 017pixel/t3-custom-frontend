@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<style>
+g { transform-origin:60px 60px }
+@media(prefers-reduced-motion:reduce){ g{animation:none!important} }
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flash{to{opacity:.08}}
+@keyframes beat{to{transform:scaleY(.28)}}
+@keyframes lift{to{transform:translateY(-9px)}}
+@keyframes eclipse{from{transform:translateX(-16px)}to{transform:translateX(16px)}}
+</style>
+<rect x="4" y="16" width="112" height="88" rx="13" fill="#21233a" stroke="#a49ac9" stroke-width="3"/><circle cx="18" cy="29" r="3" fill="#ff658d"/><circle cx="29" cy="29" r="3" fill="#fddb72"/><circle cx="40" cy="29" r="3" fill="#bcfb58"/><path d="M24 50L43 65L24 80" fill="none" stroke="#bafab5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><g style="animation:flash 0.65s ease-in-out alternate 0s infinite"><path stroke="#bafab5" stroke-width="7" d="M55 80H82"/></g></svg>

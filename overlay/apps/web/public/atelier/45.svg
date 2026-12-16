@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<style>
+g { transform-origin:60px 60px }
+@media(prefers-reduced-motion:reduce){ g{animation:none!important} }
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flash{to{opacity:.08}}
+@keyframes beat{to{transform:scaleY(.28)}}
+@keyframes lift{to{transform:translateY(-9px)}}
+@keyframes eclipse{from{transform:translateX(-16px)}to{transform:translateX(16px)}}
+</style>
+<g style="animation:spin 22s linear 0s infinite"><ellipse cx="60" cy="60" rx="20" ry="53" transform="rotate(0 60 60)" fill="none" stroke="#4645ef" stroke-width="2.3"/>
+<ellipse cx="60" cy="60" rx="20" ry="53" transform="rotate(20 60 60)" fill="none" stroke="#78e8fe" stroke-width="2.3"/>
+<ellipse cx="60" cy="60" rx="20" ry="53" transform="rotate(40 60 60)" fill="none" stroke="#4645ef" stroke-width="2.3"/>
+<ellipse cx="60" cy="60" rx="20" ry="53" transform="rotate(60 60 60)" fill="none" stroke="#78e8fe" stroke-width="2.3"/>
+<ellipse cx="60" cy="60" rx="20" ry="53" transform="rotate(80 60 60)" fill="none" stroke="#4645ef" stroke-width="2.3"/>
+<ellipse cx="60" cy="60" rx="20" ry="53" transform="rotate(100 60 60)" fill="none" stroke="#78e8fe" stroke-width="2.3"/>
+<ellipse cx="60" cy="60" rx="20" ry="53" transform="rotate(120 60 60)" fill="none" stroke="#4645ef" stroke-width="2.3"/>
+<ellipse cx="60" cy="60" rx="20" ry="53" transform="rotate(140 60 60)" fill="none" stroke="#78e8fe" stroke-width="2.3"/>
+<ellipse cx="60" cy="60" rx="20" ry="53" transform="rotate(160 60 60)" fill="none" stroke="#4645ef" stroke-width="2.3"/></g><circle cx="60" cy="60" r="13" fill="#ff7440"/></svg>

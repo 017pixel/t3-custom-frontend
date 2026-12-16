@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<style>
+g { transform-origin:60px 60px }
+@media(prefers-reduced-motion:reduce){ g{animation:none!important} }
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flash{to{opacity:.08}}
+@keyframes beat{to{transform:scaleY(.28)}}
+@keyframes lift{to{transform:translateY(-9px)}}
+@keyframes eclipse{from{transform:translateX(-16px)}to{transform:translateX(16px)}}
+</style>
+<g style="transform-origin:0 0" transform="translate(10 0)"><g style="animation:beat 0.7s ease-in-out alternate 0s infinite"><rect x="-3.6" y="47" width="7.2" height="26" rx="3.6" fill="#ff658d"/></g></g>
+<g style="transform-origin:0 0" transform="translate(20 0)"><g style="animation:beat 0.7s ease-in-out alternate -0.18s infinite"><rect x="-3.6" y="41" width="7.2" height="38" rx="3.6" fill="#ba9cff"/></g></g>
+<g style="transform-origin:0 0" transform="translate(30 0)"><g style="animation:beat 0.7s ease-in-out alternate -0.36s infinite"><rect x="-3.6" y="35" width="7.2" height="50" rx="3.6" fill="#78e8fe"/></g></g>
+<g style="transform-origin:0 0" transform="translate(40 0)"><g style="animation:beat 0.7s ease-in-out alternate -0.54s infinite"><rect x="-3.6" y="29" width="7.2" height="62" rx="3.6" fill="#ff658d"/></g></g>
+<g style="transform-origin:0 0" transform="translate(50 0)"><g style="animation:beat 0.7s ease-in-out alternate -0.72s infinite"><rect x="-3.6" y="23" width="7.2" height="74" rx="3.6" fill="#ba9cff"/></g></g>
+<g style="transform-origin:0 0" transform="translate(60 0)"><g style="animation:beat 0.7s ease-in-out alternate -0.8999999999999999s infinite"><rect x="-3.6" y="17" width="7.2" height="86" rx="3.6" fill="#78e8fe"/></g></g>
+<g style="transform-origin:0 0" transform="translate(70 0)"><g style="animation:beat 0.7s ease-in-out alternate -1.08s infinite"><rect x="-3.6" y="23" width="7.2" height="74" rx="3.6" fill="#ff658d"/></g></g>
+<g style="transform-origin:0 0" transform="translate(80 0)"><g style="animation:beat 0.7s ease-in-out alternate -1.26s infinite"><rect x="-3.6" y="29" width="7.2" height="62" rx="3.6" fill="#ba9cff"/></g></g>
+<g style="transform-origin:0 0" transform="translate(90 0)"><g style="animation:beat 0.7s ease-in-out alternate -1.44s infinite"><rect x="-3.6" y="35" width="7.2" height="50" rx="3.6" fill="#78e8fe"/></g></g>
+<g style="transform-origin:0 0" transform="translate(100 0)"><g style="animation:beat 0.7s ease-in-out alternate -1.6199999999999999s infinite"><rect x="-3.6" y="41" width="7.2" height="38" rx="3.6" fill="#ff658d"/></g></g>
+<g style="transform-origin:0 0" transform="translate(110 0)"><g style="animation:beat 0.7s ease-in-out alternate -1.7999999999999998s infinite"><rect x="-3.6" y="47" width="7.2" height="26" rx="3.6" fill="#ba9cff"/></g></g></svg>

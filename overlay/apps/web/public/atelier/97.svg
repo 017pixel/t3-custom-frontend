@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<style>
+g { transform-origin:60px 60px }
+@media(prefers-reduced-motion:reduce){ g{animation:none!important} }
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flash{to{opacity:.08}}
+@keyframes beat{to{transform:scaleY(.28)}}
+@keyframes lift{to{transform:translateY(-9px)}}
+@keyframes eclipse{from{transform:translateX(-16px)}to{transform:translateX(16px)}}
+</style>
+<circle cx="60" cy="60" r="53" fill="#4645ef"/><g style="animation:spin 18s linear 0s infinite"><g style="transform-origin:0 0" transform="rotate(0 60 60)"><path d="M60 29V17" stroke="#ff7028" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g style="transform-origin:0 0" transform="rotate(22.5 60 60)"><path d="M60 29V17" stroke="#fff4d8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g style="transform-origin:0 0" transform="rotate(45 60 60)"><path d="M60 29V17" stroke="#ff7028" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g style="transform-origin:0 0" transform="rotate(67.5 60 60)"><path d="M60 29V17" stroke="#fff4d8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g style="transform-origin:0 0" transform="rotate(90 60 60)"><path d="M60 29V17" stroke="#ff7028" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g style="transform-origin:0 0" transform="rotate(112.5 60 60)"><path d="M60 29V17" stroke="#fff4d8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g style="transform-origin:0 0" transform="rotate(135 60 60)"><path d="M60 29V17" stroke="#ff7028" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g style="transform-origin:0 0" transform="rotate(157.5 60 60)"><path d="M60 29V17" stroke="#fff4d8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g style="transform-origin:0 0" transform="rotate(180 60 60)"><path d="M60 29V17" stroke="#ff7028" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g style="transform-origin:0 0" transform="rotate(202.5 60 60)"><path d="M60 29V17" stroke="#fff4d8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g style="transform-origin:0 0" transform="rotate(225 60 60)"><path d="M60 29V17" stroke="#ff7028" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g style="transform-origin:0 0" transform="rotate(247.5 60 60)"><path d="M60 29V17" stroke="#fff4d8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g style="transform-origin:0 0" transform="rotate(270 60 60)"><path d="M60 29V17" stroke="#ff7028" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g style="transform-origin:0 0" transform="rotate(292.5 60 60)"><path d="M60 29V17" stroke="#fff4d8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g style="transform-origin:0 0" transform="rotate(315 60 60)"><path d="M60 29V17" stroke="#ff7028" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g style="transform-origin:0 0" transform="rotate(337.5 60 60)"><path d="M60 29V17" stroke="#fff4d8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g></g><g style="animation:flash 2.3s ease-in-out alternate 0s infinite"><circle cx="60" cy="60" r="22" fill="#ff7028"/></g></svg>

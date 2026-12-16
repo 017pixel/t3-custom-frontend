@@ -1,0 +1,5 @@
+U²-Net (small model) by Xuebin Qin et al., Apache License 2.0
+https://github.com/xuebinqin/U-2-Net
+Unmodified ONNX export from rembg
+https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx
+See U2Net-LICENSE.txt.

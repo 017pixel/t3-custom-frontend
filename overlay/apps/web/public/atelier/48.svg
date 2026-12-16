@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<style>
+g { transform-origin:60px 60px }
+@media(prefers-reduced-motion:reduce){ g{animation:none!important} }
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flash{to{opacity:.08}}
+@keyframes beat{to{transform:scaleY(.28)}}
+@keyframes lift{to{transform:translateY(-9px)}}
+@keyframes eclipse{from{transform:translateX(-16px)}to{transform:translateX(16px)}}
+</style>
+<g style="animation:spin 14s linear 0s infinite"><g style="transform-origin:0 0" transform="rotate(0 60 60)"><path d="M60 60L35 17L60 5L80 25Z" fill="#ff658d"/></g>
+<g style="transform-origin:0 0" transform="rotate(60 60 60)"><path d="M60 60L35 17L60 5L80 25Z" fill="#ff7028"/></g>
+<g style="transform-origin:0 0" transform="rotate(120 60 60)"><path d="M60 60L35 17L60 5L80 25Z" fill="#ffee83"/></g>
+<g style="transform-origin:0 0" transform="rotate(180 60 60)"><path d="M60 60L35 17L60 5L80 25Z" fill="#bcfb58"/></g>
+<g style="transform-origin:0 0" transform="rotate(240 60 60)"><path d="M60 60L35 17L60 5L80 25Z" fill="#78e8fe"/></g>
+<g style="transform-origin:0 0" transform="rotate(300 60 60)"><path d="M60 60L35 17L60 5L80 25Z" fill="#ba9cff"/></g></g><circle cx="60" cy="60" r="10" fill="#15162a"/></svg>

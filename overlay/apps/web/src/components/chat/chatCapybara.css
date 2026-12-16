@@ -1,0 +1,261 @@
+[data-chat-capybara] {
+  --capybara-size: 4.2rem;
+  container-type: inline-size;
+  height: calc(var(--capybara-size) + env(safe-area-inset-bottom));
+
+  @media (width >= 40rem) {
+    --capybara-size: 5.4rem;
+  }
+}
+
+[data-capybara-actor] {
+  --capybara-x: 0px;
+  --capybara-facing: 1;
+  --capybara-lift: 0px;
+  bottom: env(safe-area-inset-bottom);
+  width: min(var(--capybara-size), 100%);
+  height: var(--capybara-size);
+  transform: translate(var(--capybara-x), calc(-1 * var(--capybara-lift)));
+
+  &[data-facing="left"] {
+    --capybara-facing: -1;
+  }
+}
+
+[data-capybara-sprite] {
+  width: var(--capybara-size);
+  max-width: 119%;
+  flex-shrink: 0;
+  aspect-ratio: 1;
+  margin-bottom: calc(-0.140625 * var(--capybara-size));
+  transform: rotate(var(--flight-angle, 0deg)) scaleX(var(--capybara-facing));
+
+  canvas {
+    position: absolute;
+    top: -37.5%;
+    left: -25%;
+    width: 150%;
+    height: 150%;
+    image-rendering: pixelated;
+  }
+}
+
+[data-capybara-cloud] {
+  --cloud-shadow: #7998bd;
+  --cloud-mid: #c6def6;
+  --cloud-light: #f3fbff;
+  position: absolute;
+  left: -12.5%;
+  top: 67%;
+  width: 125%;
+  shape-rendering: crispEdges;
+  opacity: var(--cloud-opacity, 1);
+  transform-origin: 50% 45%;
+  animation: capy-cloud-appear 240ms ease-out both;
+  > path {
+    animation: capy-cloud-puff 1.65s ease-in-out infinite alternate;
+    &:last-child {
+      animation-delay: -1s;
+    }
+  }
+}
+
+@keyframes capy-cloud-appear {
+  from {
+    transform: scale(0.2, 0.1);
+  }
+  70% {
+    transform: scale(1.05, 1.1);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes capy-cloud-puff {
+  from {
+    transform: translateY(3px);
+  }
+  to {
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-capybara-cloud],
+  [data-capybara-cloud] > path {
+    animation: none;
+  }
+}
+
+[data-capybara-speech] {
+  --capybara-center: calc(var(--capybara-x) + min(var(--capybara-size), 100cqw) / 2);
+  /* Translation percentages use the bubble's own width, so it can hug either edge. */
+  --speech-x: clamp(0px, calc(var(--capybara-center) - 50%), calc(100cqw - 100%));
+  position: absolute;
+  bottom: calc(100% - 0.5rem);
+  left: calc(-1 * var(--capybara-x));
+  width: max-content;
+  max-width: min(15rem, 100cqw);
+  padding: 0.4375rem 0.6875rem;
+  overflow-wrap: anywhere;
+  translate: var(--speech-x) 0;
+
+  &::after {
+    position: absolute;
+    top: 100%;
+    left: clamp(0.625rem, calc(var(--capybara-center) - var(--speech-x)), calc(100% - 0.625rem));
+    width: 0.5rem;
+    height: 0.5rem;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    border-bottom-right-radius: 0.125rem;
+    background: var(--popover);
+    transform: translate(-50%, -40%) rotate(45deg);
+    content: "";
+  }
+}
+
+[data-capybara-zzz] {
+  position: absolute;
+  top: 26%;
+  left: calc(44% + 28% * var(--capybara-facing));
+  width: 12%;
+  aspect-ratio: 1;
+  color: color-mix(in srgb, var(--foreground) 75%, #a7bffc);
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    shape-rendering: crispEdges;
+  }
+}
+
+[data-capybara-confetti] {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  i {
+    --dx: calc(var(--piece-x) * var(--capybara-size));
+    --dy: calc(var(--piece-y) * var(--capybara-size));
+    position: absolute;
+    top: 43%;
+    left: 22%;
+    width: 4%;
+    height: 7%;
+    background: #ffce75;
+    &:nth-child(even) {
+      left: 76%;
+    }
+    &:nth-child(4n + 2) {
+      background: #fb799c;
+    }
+    &:nth-child(4n + 3) {
+      background: #72e6d0;
+    }
+    &:nth-child(4n) {
+      background: #ba9aff;
+    }
+    &:nth-child(3n) {
+      width: 5%;
+      height: 5%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-capybara-speech] {
+    animation: chat-capybara-speak 160ms ease-out both;
+  }
+  [data-capybara-speech][data-leaving="true"] {
+    animation: chat-capybara-speech-out 140ms ease-out both;
+  }
+  [data-capybara-zzz] svg {
+    animation: chat-capybara-zzz 3.6s linear infinite both;
+    &:nth-child(2) {
+      animation-delay: 660ms;
+    }
+    &:nth-child(3) {
+      animation-delay: 1320ms;
+    }
+  }
+  [data-capybara-confetti] i {
+    animation: chat-capybara-confetti var(--piece-time) var(--piece-delay) linear both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-capybara-confetti],
+  [data-capybara-zzz] svg:not(:first-child) {
+    display: none;
+  }
+}
+
+@keyframes chat-capybara-speak {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes chat-capybara-speech-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+@keyframes chat-capybara-zzz {
+  0% {
+    opacity: 0;
+    transform: translateY(60%) scale(0.55);
+  }
+  10% {
+    opacity: 0.9;
+  }
+  30% {
+    transform: translate(calc(72% * var(--capybara-facing)), -130%) scale(0.85);
+  }
+  43% {
+    opacity: 0.78;
+  }
+  62%,
+  100% {
+    opacity: 0;
+    transform: translate(calc(38% * var(--capybara-facing)), -335%) scale(1.15);
+  }
+}
+
+@keyframes chat-capybara-confetti {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0);
+    animation-timing-function: ease-out;
+  }
+  7% {
+    opacity: 1;
+  }
+  32% {
+    transform: translate(calc(var(--dx) * 0.85), var(--dy)) rotate(var(--piece-turn)) scaleX(0.45);
+    animation-timing-function: ease-in;
+  }
+  54% {
+    transform: translate(var(--dx), calc(var(--dy) * 0.68)) rotate(calc(var(--piece-turn) * 1.4));
+  }
+  73% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.88), calc(var(--dy) * 0.16))
+      rotate(calc(var(--piece-turn) * 1.75)) scaleX(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 1.12), calc(var(--capybara-size) * 0.51))
+      rotate(calc(var(--piece-turn) * 2));
+  }
+}

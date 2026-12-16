@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<style>
+g { transform-origin:60px 60px }
+@media(prefers-reduced-motion:reduce){ g{animation:none!important} }
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flash{to{opacity:.08}}
+@keyframes beat{to{transform:scaleY(.28)}}
+@keyframes lift{to{transform:translateY(-9px)}}
+@keyframes eclipse{from{transform:translateX(-16px)}to{transform:translateX(16px)}}
+</style>
+<g style="animation:spin 10s linear 0s infinite"><g style="transform-origin:0 0" transform="rotate(0 60 60)"><path d="M60 4 Q10 12 48 52 L64 44 Q24 17 60 4" fill="#fff4d8"/></g>
+<g style="transform-origin:0 0" transform="rotate(45 60 60)"><path d="M60 4 Q10 12 48 52 L64 44 Q24 17 60 4" fill="#78e8fe"/></g>
+<g style="transform-origin:0 0" transform="rotate(90 60 60)"><path d="M60 4 Q10 12 48 52 L64 44 Q24 17 60 4" fill="#fff4d8"/></g>
+<g style="transform-origin:0 0" transform="rotate(135 60 60)"><path d="M60 4 Q10 12 48 52 L64 44 Q24 17 60 4" fill="#78e8fe"/></g>
+<g style="transform-origin:0 0" transform="rotate(180 60 60)"><path d="M60 4 Q10 12 48 52 L64 44 Q24 17 60 4" fill="#fff4d8"/></g>
+<g style="transform-origin:0 0" transform="rotate(225 60 60)"><path d="M60 4 Q10 12 48 52 L64 44 Q24 17 60 4" fill="#78e8fe"/></g>
+<g style="transform-origin:0 0" transform="rotate(270 60 60)"><path d="M60 4 Q10 12 48 52 L64 44 Q24 17 60 4" fill="#fff4d8"/></g>
+<g style="transform-origin:0 0" transform="rotate(315 60 60)"><path d="M60 4 Q10 12 48 52 L64 44 Q24 17 60 4" fill="#78e8fe"/></g></g></svg>

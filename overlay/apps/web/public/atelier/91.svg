@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<style>
+g { transform-origin:60px 60px }
+@media(prefers-reduced-motion:reduce){ g{animation:none!important} }
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flash{to{opacity:.08}}
+@keyframes beat{to{transform:scaleY(.28)}}
+@keyframes lift{to{transform:translateY(-9px)}}
+@keyframes eclipse{from{transform:translateX(-16px)}to{transform:translateX(16px)}}
+</style>
+<g style="animation:lift 1.6s ease-in-out alternate 0s infinite"><path d="M9 37 Q32 0 59 37T111 37" stroke="#78e8fe" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g style="animation:lift 1.6s ease-in-out alternate -0.45s infinite"><path d="M9 53 Q32 16 59 53T111 53" stroke="#4645ef" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g style="animation:lift 1.6s ease-in-out alternate -0.9s infinite"><path d="M9 69 Q32 32 59 69T111 69" stroke="#ba9cff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g style="animation:lift 1.6s ease-in-out alternate -1.35s infinite"><path d="M9 85 Q32 48 59 85T111 85" stroke="#ff658d" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g></svg>

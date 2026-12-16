@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<style>
+g { transform-origin:60px 60px }
+@media(prefers-reduced-motion:reduce){ g{animation:none!important} }
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flash{to{opacity:.08}}
+@keyframes beat{to{transform:scaleY(.28)}}
+@keyframes lift{to{transform:translateY(-9px)}}
+@keyframes eclipse{from{transform:translateX(-16px)}to{transform:translateX(16px)}}
+</style>
+<g style="animation:lift 1.6s ease-in-out alternate 0s infinite"><path d="M6 82l54 -26 54 26 -54 26Z" fill="#4645ef"/></g>
+<g style="animation:lift 1.6s ease-in-out alternate -0.62s infinite"><path d="M6 60l54 -26 54 26 -54 26Z" fill="#ba9cff"/></g>
+<g style="animation:lift 1.6s ease-in-out alternate -1.24s infinite"><path d="M6 38l54 -26 54 26 -54 26Z" fill="#ff658d"/></g></svg>

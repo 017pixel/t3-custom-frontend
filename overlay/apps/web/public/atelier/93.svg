@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<style>
+g { transform-origin:60px 60px }
+@media(prefers-reduced-motion:reduce){ g{animation:none!important} }
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flash{to{opacity:.08}}
+@keyframes beat{to{transform:scaleY(.28)}}
+@keyframes lift{to{transform:translateY(-9px)}}
+@keyframes eclipse{from{transform:translateX(-16px)}to{transform:translateX(16px)}}
+</style>
+<g style="animation:spin 16s linear 0s infinite"><g style="transform-origin:0 0" transform="rotate(0 60 60)"><rect x="44" y="12" width="32" height="32" rx="6" fill="none" stroke="#78e8fe" stroke-width="4"/></g>
+<g style="transform-origin:0 0" transform="rotate(45 60 60)"><rect x="44" y="12" width="32" height="32" rx="6" fill="none" stroke="#bcfb58" stroke-width="4"/></g>
+<g style="transform-origin:0 0" transform="rotate(90 60 60)"><rect x="44" y="12" width="32" height="32" rx="6" fill="none" stroke="#78e8fe" stroke-width="4"/></g>
+<g style="transform-origin:0 0" transform="rotate(135 60 60)"><rect x="44" y="12" width="32" height="32" rx="6" fill="none" stroke="#bcfb58" stroke-width="4"/></g>
+<g style="transform-origin:0 0" transform="rotate(180 60 60)"><rect x="44" y="12" width="32" height="32" rx="6" fill="none" stroke="#78e8fe" stroke-width="4"/></g>
+<g style="transform-origin:0 0" transform="rotate(225 60 60)"><rect x="44" y="12" width="32" height="32" rx="6" fill="none" stroke="#bcfb58" stroke-width="4"/></g>
+<g style="transform-origin:0 0" transform="rotate(270 60 60)"><rect x="44" y="12" width="32" height="32" rx="6" fill="none" stroke="#78e8fe" stroke-width="4"/></g>
+<g style="transform-origin:0 0" transform="rotate(315 60 60)"><rect x="44" y="12" width="32" height="32" rx="6" fill="none" stroke="#bcfb58" stroke-width="4"/></g></g></svg>
