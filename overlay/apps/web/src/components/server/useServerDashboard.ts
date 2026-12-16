@@ -1,7 +1,8 @@
-import { msg } from "gt-react";
+import { useStableCallback } from "~/hooks/useStableCallback";
+import { msg, useMessages } from "gt-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-import { m } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 import {
   backoffSeconds,
   findServerByHost,
@@ -32,7 +33,11 @@ type SnapshotResult =
   | { readonly ok: true; readonly payload: ServerDataPayload }
   | { readonly ok: false; readonly error: string };
 
-async function readSnapshot(signal: AbortSignal, query: string): Promise<SnapshotResult> {
+async function readSnapshot(
+  signal: AbortSignal,
+  m: MessageResolver,
+  query: string,
+): Promise<SnapshotResult> {
   try {
     const response = await fetch(`/server-data/snapshot?${query}`, {
       cache: "no-store",
@@ -62,6 +67,7 @@ function isVisible() {
 }
 
 export function useServerDashboard() {
+  const m = useStableCallback(useMessages());
   const visible = useSyncExternalStore(subscribeVisibility, isVisible);
   const [state, setState] = useState<ServerDashboardState>(INITIAL_STATE);
   const [refreshNonce, setRefreshNonce] = useState(0);
@@ -75,7 +81,7 @@ export function useServerDashboard() {
     const controller = new AbortController();
 
     const tick = async () => {
-      const result = await readSnapshot(controller.signal, `refresh=${String(refreshNonce)}`);
+      const result = await readSnapshot(controller.signal, m, `refresh=${String(refreshNonce)}`);
       if (cancelled || controller.signal.aborted) return;
       if (!result.ok) {
         failures += 1;
@@ -109,7 +115,7 @@ export function useServerDashboard() {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [refreshNonce, visible]);
+  }, [refreshNonce, visible, m]);
 
   const refresh = () => {
     setState((previous) => ({ ...previous, refreshing: true }));
@@ -122,6 +128,7 @@ export function useServerDashboard() {
 const SWAP_REFRESH_MS = 15_000;
 
 export function useServerSwapFallback(host: string | null) {
+  const m = useStableCallback(useMessages());
   const visible = useSyncExternalStore(subscribeVisibility, isVisible);
   const [reading, setReading] = useState<{
     readonly host: string;
@@ -135,7 +142,7 @@ export function useServerSwapFallback(host: string | null) {
     let timer: number | undefined;
 
     const refresh = async () => {
-      const result = await readSnapshot(controller.signal, "history=0");
+      const result = await readSnapshot(controller.signal, m, "history=0");
       if (controller.signal.aborted) return;
       const servers = result.ok ? result.payload.servers : [];
       const server = findServerByHost(servers, host);
@@ -150,7 +157,7 @@ export function useServerSwapFallback(host: string | null) {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [host, visible]);
+  }, [host, visible, m]);
 
   return host !== null && reading?.host === host ? reading.swap : null;
 }

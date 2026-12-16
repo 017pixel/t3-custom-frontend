@@ -10,25 +10,31 @@ export function isAppModalPage(pathname: string) {
     pathname === "/settings" ||
     pathname.startsWith("/settings/") ||
     pathname === "/usage" ||
+    pathname === "/usage/" ||
     pathname === "/server"
   );
 }
 
 export function isSidebarUtilityPage(pathname: string) {
   return (
-    pathname.startsWith("/projects/") ||
-    pathname === "/pull-requests" ||
-    pathname === "/github" ||
-    pathname === "/whiteboards" ||
-    pathname === "/issues" ||
-    pathname === "/workflows"
+    pathname.startsWith("/projects/") || /^\/(pull-requests|issues|workflows)\/?$/.test(pathname) || /^\/(github|whiteboards)\/?$/.test(pathname)
   );
 }
 
 // Pages the root route always renders without the app shell, so they are never
 // a page to return to. Other paths seen before auth or on a prompt-link landing
 // are still recorded; they are real app URLs, so returning to one is harmless.
-const SHELL_LESS_PATHS = new Set(["/pair", "/connect", "/connect-agent", GUEST_PAGE_PATH]);
+const SHELL_LESS_PATHS = new Set([
+  "/pair",
+  "/connect",
+  "/connect-agent",
+  "/approve-agent",
+  GUEST_PAGE_PATH,
+]);
+
+export function isShellLessPage(pathname: string) {
+  return SHELL_LESS_PATHS.has(pathname);
+}
 
 let githubHref = "/github";
 export function githubLocation() {
@@ -73,7 +79,7 @@ export function startMainAppLocationTracking(router: AnyRouter): () => void {
       if (key) appModalEntryKeys.push(key);
       return;
     }
-    if (SHELL_LESS_PATHS.has(pathname)) return;
+    if (isShellLessPage(pathname)) return;
     appModalEntryKeys = [];
     const href = withoutAssistantCitationHash(router.state.location.href);
     if (pathname === "/github" || pathname === "/issues" || pathname === "/pull-requests") {

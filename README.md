@@ -17,7 +17,7 @@ Desktop-Fingerprint mit mir. Melde getrennt, was tatsächlich funktioniert.
 
 ## Einrichten
 
-1. Verwende Linux, Git, Vite+ mit Node 26.14.0, Tailscale Serve und T3 Desktop passend zu [v0.1.15](https://github.com/pingdotgg/t3code/tree/4a68c84103da3859d8b363a009216590b1b795ed). Andere Versionen können bei Signatur und Protokoll abweichen. Für GitHub zusätzlich gh mit deinem eigenen Konto anmelden.
+1. Verwende Linux, Git, Vite+ mit Node 26.14.0, Tailscale Serve und T3 Desktop passend zu [v0.1.17-nightly.20261216.6303](https://github.com/pingdotgg/t3code/tree/05f5f232e6c08c39f74124dfcb7d13fe9847d31f). Andere Versionen können bei Signatur und Protokoll abweichen. Für GitHub zusätzlich gh mit deinem eigenen Konto anmelden.
 2. Richte auf jedem Datenhost [Wrapt im API-Modus](https://github.com/017pixel/Wrapt/blob/master/SETUP.md) ein. Erlaube Zugriff nur vom Frontend-Host. Beschränke auch Port 5733 per Tailnet-Regel auf deine eigenen Geräte. Der Entwicklungsserver kann auf lokale Dateien und Konten zugreifen. Niemals öffentlich freigeben.
 3. Im geklonten Frontend-Repo auf einem einzigen Host ausführen. Ersetze beide Argumente durch deinen Tailscale-DNS-Namen und GitHub-Login.
 

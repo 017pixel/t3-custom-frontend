@@ -1,3 +1,4 @@
+import { ThreadDetailsThreadIssueRows } from "./ThreadDetailsIssueRows";
 import type {
   EditorId,
   EnvironmentId,
@@ -153,6 +154,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
   // Section flags follow the rows that will render, so no empty section steals the divider rule.
   const show = {
     environment: visible.environment,
+    workspace: visible.workspace,
     openIn: visible.openIn && props.showOpenInPicker,
     scripts: visible.scripts && props.activeProjectScripts !== undefined,
     branch: offersGit && folderIsRepo && visible.branch,
@@ -165,14 +167,29 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
       (folderIsRepo || (!tracksFolders && taskFolder === null)) &&
       (visible.gitActions || (visible.changes && folderIsRepo)),
     // Also for a project that tracks nothing: a thread can change a submodule.
-    repositories: offersGit && visible.gitActions,
+    repositories: offersGit && visible.repositories,
   };
   const blocks: Record<ThreadDetailsBlockId, ReactNode> = {
     capybara: visible.capybara ? <ChatCapybaraSwitch /> : null,
     environment: show.environment ? (
       <BranchToolbar
         layout="panel"
+        panelSection="machine"
+        badgeWorkspaceMode={!show.workspace}
+        availableEnvironments={props.availableEnvironments}
+        {...(props.onEnvironmentChange ? { onEnvironmentChange: props.onEnvironmentChange } : {})}
+        autoEnvironmentLabel={props.autoEnvironmentLabel}
+        onAutoEnvironment={props.onAutoEnvironment}
+        {...branchToolbarProps}
+        // Workspace modes follow the composer's rule, not this folder's own status.
+        showGitControls={props.offersWorkspaceModes}
+      />
+    ) : null,
+    workspace: show.workspace ? (
+      <BranchToolbar
+        layout="panel"
         panelSection="workspace"
+        machineRowHidden={!show.environment}
         availableEnvironments={props.availableEnvironments}
         {...(props.onEnvironmentChange ? { onEnvironmentChange: props.onEnvironmentChange } : {})}
         autoEnvironmentLabel={props.autoEnvironmentLabel}
@@ -214,11 +231,14 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
             <BranchToolbar layout="panel" panelSection="branch" {...branchToolbarProps} />
           ) : null}
           {show.pullRequests ? (
-            <ThreadDetailsThreadPrRows
-              threadRef={activeThreadRef}
-              project={project}
-              composerTarget={props.composerDraftTarget}
-            />
+            <>
+              <ThreadDetailsThreadPrRows
+                threadRef={activeThreadRef}
+                project={project}
+                composerTarget={props.composerDraftTarget}
+              />
+              <ThreadDetailsThreadIssueRows threadRef={activeThreadRef} />
+            </>
           ) : null}
         </>
       ) : null,
