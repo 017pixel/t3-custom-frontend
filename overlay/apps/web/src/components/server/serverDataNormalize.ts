@@ -91,6 +91,8 @@ export function normalizeStatusPayload(payload: unknown): ServerDataSnapshot {
     throw new Error("Serveridentität fehlt.");
   }
 
+  const gpu = asRecord(root.gpu);
+  const gpuName = asString(gpu?.name);
   const cpu = asRecord(root.cpu);
   const memory = asRecord(root.memory);
   const refreshSeconds = asNumber(root.refreshSeconds) ?? DEFAULT_REFRESH_SECONDS;
@@ -110,6 +112,16 @@ export function normalizeStatusPayload(payload: unknown): ServerDataSnapshot {
       architecture: asString(server.architecture),
       uptimeSeconds: asNumber(server.uptimeSeconds),
     },
+    gpu:
+      gpu && gpuName
+        ? {
+            name: gpuName,
+            usagePercent: asNumber(gpu.usagePercent),
+            usedBytes: asNumber(gpu.usedBytes),
+            totalBytes: asNumber(gpu.totalBytes),
+            temperatureCelsius: asNumber(gpu.temperatureCelsius),
+          }
+        : null,
     cpu: cpu
       ? {
           brand: asString(cpu.brand),

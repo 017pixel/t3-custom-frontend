@@ -15,7 +15,7 @@ function Panel({
   readonly children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col rounded-lg border border-border/70 bg-card px-5 py-5 sm:px-6">
+    <section className="flex min-h-40 flex-col rounded-lg border border-border/70 bg-card px-5 py-5 sm:px-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 className="text-sm font-medium">{title}</h2>
         {meta === undefined ? null : <span className="text-2xs text-muted-foreground">{meta}</span>}
@@ -51,17 +51,15 @@ export function ServerSystemPanel({ server }: { readonly server: ServerDataEntry
       title={<T>System</T>}
     >
       <dl className="mt-4 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 gap-y-2.5 sm:grid-cols-[7.5rem_minmax(0,1fr)]">
-        <Fact label={<T>Processor</T>}>{cpu?.brand ?? <T>Unknown</T>}</Fact>
+        <Fact label={<T>Processor</T>}>{cpu?.brand ?? "–"}</Fact>
         <Fact label={<T>Cores</T>}>
-          {cpu?.physicalCores === null || cpu?.physicalCores === undefined ? (
-            <T>Unknown</T>
-          ) : (
-            gt`${{ physical: cpu.physicalCores }} physical · ${{ logical: cpu.logicalCores ?? cpu.physicalCores }} logical`
-          )}
+          {cpu?.physicalCores === null || cpu?.physicalCores === undefined
+            ? "–"
+            : gt`${{ physical: cpu.physicalCores }} physical · ${{ logical: cpu.logicalCores ?? cpu.physicalCores }} logical`}
         </Fact>
-        <Fact label={<T>Architecture</T>}>{facts?.architecture ?? <T>Unknown</T>}</Fact>
-        <Fact label={<T>System</T>}>{system === "" ? <T>Unknown</T> : system}</Fact>
-        <Fact label={<T>Kernel</T>}>{facts?.kernel ?? <T>Unknown</T>}</Fact>
+        <Fact label={<T>Architecture</T>}>{facts?.architecture ?? "–"}</Fact>
+        <Fact label={<T>System</T>}>{system === "" ? "–" : system}</Fact>
+        <Fact label={<T>Kernel</T>}>{facts?.kernel ?? "–"}</Fact>
       </dl>
     </Panel>
   );
@@ -84,7 +82,7 @@ function ServiceState({ state }: { readonly state: ServerDataService["state"] })
       ) : state === "error" ? (
         <T>Error</T>
       ) : (
-        <T>Unknown</T>
+        "–"
       )}
     </span>
   );
@@ -98,9 +96,7 @@ export function ServerServicesPanel({
   return (
     <Panel title={<T>Services</T>}>
       {services.length === 0 ? (
-        <p className="mt-4 text-xs text-muted-foreground">
-          <T>No services configured.</T>
-        </p>
+        <p className="mt-4 text-xs text-muted-foreground">–</p>
       ) : (
         <ul className="mt-2 flex flex-col">
           {services.map((service, index) => (
@@ -153,7 +149,7 @@ function StorageEntry({
       <div className="flex items-baseline justify-between gap-3">
         <span className="font-mono text-xs">{storage.mount}</span>
         <span className="text-xs tabular-nums">
-          {percent === null ? <T>Unknown</T> : formatPercent(percent, locale, 1)}
+          {percent === null ? "–" : formatPercent(percent, locale, 1)}
         </span>
       </div>
       <UsageBar percent={percent ?? 0} />
@@ -182,9 +178,7 @@ export function ServerStoragePanel({
   return (
     <Panel title={<T>Drives</T>}>
       {storage.length === 0 ? (
-        <p className="mt-4 text-xs text-muted-foreground">
-          <T>No drives reported.</T>
-        </p>
+        <p className="mt-4 text-xs text-muted-foreground">–</p>
       ) : (
         <div className="mt-4 flex flex-col gap-4">
           {storage.map((entry) => (

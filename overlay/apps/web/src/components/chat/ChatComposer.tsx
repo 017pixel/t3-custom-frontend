@@ -998,6 +998,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         }
       : {}),
     openMention: (path: string) => useRightPanelStore.getState().openFile(routeThreadRef, path),
+    openWhiteboard: (boardId: string) => {
+      void navigate({ to: "/whiteboards", search: { board: boardId } });
+    },
     expandVideo: (fileId: string) => {
       const file = composerFiles.find((candidate) => candidate.id === fileId);
       if (file && isVideoAttachment(file)) {
@@ -2424,10 +2427,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     </div>
   ) : null;
   const speechDownload = speechInput.state.phase === "idle" ? (speechInput.download ?? null) : null;
-  // Another draft's recording dims this mic in place, so the footer keeps its width.
-  const showMic = speechInput.available || speechDownload || speechInput.busyElsewhere;
+  const showMic = speechInput.state.phase !== "idle" && speechInput.state.phase !== "error";
   const speechControls =
-    showMic || speechInput.state.phase === "error" ? (
+    showMic || speechDownload || speechInput.state.phase === "error" ? (
       <>
         <ComposerSpeechNotice
           state={speechInput.state}

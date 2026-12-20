@@ -1,33 +1,29 @@
 import { useStableCallback } from "~/hooks/useStableCallback";
-import { msg, useMessages } from "gt-react";
+import { mSource, msg, useMessages } from "gt-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import type { MessageResolver } from "~/i18n/messages";
 import {
   backoffSeconds,
   findServerByHost,
+  mergeHistory,
   pollDelaySeconds,
   readServerSwap,
 } from "./serverDataLogic";
 import type { ServerDataHistoryPoint, ServerDataPayload } from "./serverDataTypes";
 
 export interface ServerDashboardState {
-  readonly phase: "loading" | "ready" | "error";
+  readonly phase: "ready" | "error";
   readonly servers: readonly ServerDataPayload["servers"][number][];
   readonly history: Readonly<Record<string, readonly ServerDataHistoryPoint[]>>;
-  readonly receivedAt: number | null;
+  readonly receivedAt: number;
+  readonly cursor: number;
   readonly error: string | null;
   readonly refreshing: boolean;
 }
 
-const INITIAL_STATE: ServerDashboardState = {
-  phase: "loading",
-  servers: [],
-  history: {},
-  receivedAt: null,
-  error: null,
-  refreshing: true,
-};
+let cached: ServerDashboardState | undefined;
+let pending: Promise<ServerDashboardState> | undefined;
 
 type SnapshotResult =
   | { readonly ok: true; readonly payload: ServerDataPayload }
@@ -57,6 +53,46 @@ async function readSnapshot(
   }
 }
 
+// The route, idle preload and foreground polling share one request and one history.
+function fetchDashboard(m: MessageResolver): Promise<ServerDashboardState> {
+  if (pending) return pending;
+  const previous = cached;
+  const cursor = previous?.cursor ?? 0;
+  pending = readSnapshot(AbortSignal.timeout(6000), m, `since=${cursor}`)
+    .then((result) => {
+      if (!result.ok) {
+        cached = {
+          phase: previous?.servers.length ? "ready" : "error",
+          servers: previous?.servers ?? [],
+          history: previous?.history ?? {},
+          cursor,
+          receivedAt: previous?.receivedAt ?? 0,
+          error: result.error,
+          refreshing: false,
+        };
+      } else {
+        cached = {
+          phase: "ready",
+          servers: result.payload.servers,
+          history: mergeHistory(previous?.history ?? {}, result.payload, cursor),
+          cursor: Date.parse(result.payload.fetchedAt) || 0,
+          receivedAt: Date.now(),
+          error: null,
+          refreshing: false,
+        };
+      }
+      return cached;
+    })
+    .finally(() => {
+      pending = undefined;
+    });
+  return pending;
+}
+
+export async function preloadServerDashboard() {
+  if (!cached || cached.error) await fetchDashboard(mSource);
+}
+
 function subscribeVisibility(notify: () => void) {
   document.addEventListener("visibilitychange", notify);
   return () => document.removeEventListener("visibilitychange", notify);
@@ -69,7 +105,10 @@ function isVisible() {
 export function useServerDashboard() {
   const m = useStableCallback(useMessages());
   const visible = useSyncExternalStore(subscribeVisibility, isVisible);
-  const [state, setState] = useState<ServerDashboardState>(INITIAL_STATE);
+  const [state, setState] = useState<ServerDashboardState>(() => {
+    if (!cached) throw new Error("Missing server route data");
+    return cached;
+  });
   const [refreshNonce, setRefreshNonce] = useState(0);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- polls the local read-only status proxy and reschedules itself
@@ -78,41 +117,23 @@ export function useServerDashboard() {
     let cancelled = false;
     let timer: number | undefined;
     let failures = 0;
-    const controller = new AbortController();
-
     const tick = async () => {
-      const result = await readSnapshot(controller.signal, m, `refresh=${String(refreshNonce)}`);
-      if (cancelled || controller.signal.aborted) return;
-      if (!result.ok) {
-        failures += 1;
-        setState((previous) => ({
-          ...previous,
-          phase: previous.servers.length > 0 ? "ready" : "error",
-          error: result.error,
-          refreshing: false,
-        }));
-        timer = window.setTimeout(() => void tick(), backoffSeconds(failures) * 1_000);
-        return;
-      }
-      failures = 0;
-      setState({
-        phase: "ready",
-        servers: result.payload.servers,
-        history: result.payload.history ?? {},
-        receivedAt: Date.now(),
-        error: null,
-        refreshing: false,
-      });
-      timer = window.setTimeout(
-        () => void tick(),
-        pollDelaySeconds(result.payload.servers) * 1_000,
-      );
+      const next = await fetchDashboard(m);
+      if (cancelled) return;
+      setState(next);
+      failures = next.error ? failures + 1 : 0;
+      const delay = failures ? backoffSeconds(failures) : pollDelaySeconds(next.servers);
+      timer = window.setTimeout(() => void tick(), delay * 1000);
     };
 
-    void tick();
+    const remaining =
+      cached && !cached.error && !refreshNonce
+        ? pollDelaySeconds(cached.servers) * 1000 - (Date.now() - cached.receivedAt)
+        : 0;
+    if (remaining > 0) timer = window.setTimeout(() => void tick(), remaining);
+    else void tick();
     return () => {
       cancelled = true;
-      controller.abort();
       window.clearTimeout(timer);
     };
   }, [refreshNonce, visible, m]);

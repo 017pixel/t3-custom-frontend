@@ -7,6 +7,7 @@ export function BoardSettings() {
   const labels = {
     grid: gt`Dot grid`,
     snap: gt`Snap to grid`,
+    guides: gt`Smart alignment guides`,
     map: gt`Minimap`,
     previews: gt`Fetch page titles for new HTTPS links`,
   };

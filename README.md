@@ -1,6 +1,6 @@
 # T3 Custom Frontend
 
-Meine persönliche Oberfläche für [T3 Code Desktop](https://t3.codes/download). Sie bringt Serververlauf, GitHub-Projekte, Whiteboards, ein Startbild-Atelier und ein Capybara im Chat mit. Die Oberfläche ist auf einen einzelnen Nutzer mit privatem Tailscale-Netz zugeschnitten.
+Meine persönliche Oberfläche für [T3 Code Desktop](https://t3.codes/download). Sie bringt Serververlauf mit optionalem Raumklima, GitHub-Projekte, Whiteboards, ein Startbild-Atelier und ein Capybara im Chat mit. Die Oberfläche ist auf einen einzelnen Nutzer mit privatem Tailscale-Netz zugeschnitten.
 
 **Ein Frontend für alle Server.** T3 Code bleibt für Agenten und Backend zuständig. Für CPU, RAM, Speicher und Dienste läuft auf jedem überwachten Host nur die [Wrapt-Daten-API](https://github.com/017pixel/Wrapt/blob/master/docs/server-data.md). Die Wrapt-Workbench ist optional.
 
@@ -26,8 +26,8 @@ Desktop-Fingerprint mit mir. Melde getrennt, was tatsächlich funktioniert.
 install -m 600 servers.example servers.env
 ```
 
-4. Bearbeite servers.env lokal. Übernimm den Wert aus Wrapts config/server-data.env sicher in WRAPT_SERVER_DATA_TOKEN_MAIN. Für weitere Hosts alle drei Zeilen kopieren und MAIN durch eine eindeutige Kennung aus Großbuchstaben und Ziffern ersetzen. Remote immer HTTPS verwenden, etwa https://worker.example.ts.net:8445/api/v1/status. Kein Token in eine URL einsetzen.
-5. Starte mit `./start.sh` im Vordergrund. Öffne in T3 Desktop **View → Use Custom Frontend…**, trage die ausgegebene HTTPS-Adresse mit Port 5733 ein, vergleiche den Fingerprint mit dem Terminal und bestätige erst dann **Trust and Use**. Unter **Server** für jeden Host aktuelle Werte prüfen. Bei Fehlern zuerst Dienststatus, HTTPS-Erreichbarkeit und Token-Zuordnung prüfen.
+4. Bearbeite servers.env lokal. Übernimm den Wert aus Wrapts config/server-data.env sicher in WRAPT_SERVER_DATA_TOKEN_MAIN. Für weitere Hosts alle drei Zeilen kopieren und MAIN durch eine eindeutige Kennung aus Großbuchstaben und Ziffern ersetzen. Remote immer HTTPS verwenden, etwa https://worker.example.ts.net:8445/api/v1/status. Kein Token in eine URL einsetzen. Optional lassen sich pro Host Raumklimawerte ergänzen: Setze dafür zusätzlich WRAPT_SENSOR_API_<ID>_URL, etwa http://127.0.0.1:4021/api/v1/sensors auf dem Frontend-Host oder eine HTTPS-Adresse im Tailnet. Die Sensor-API braucht kein Token; der Endpunkt muss wie die Datenquelle HTTPS oder Loopback sein. Ohne diese Zeile bleibt die Serveransicht unverändert.
+5. Starte mit `./start.sh` im Vordergrund. Öffne in T3 Desktop **View → Use Custom Frontend…**, trage die ausgegebene HTTPS-Adresse mit Port 5733 ein, vergleiche den Fingerprint mit dem Terminal und bestätige erst dann **Trust and Use**. Unter **Server** für jeden Host aktuelle Werte prüfen. Bei Raumklimadaten stehen Vergleichssätze für Raumtemperatur und Luftdruck bereit; ein Klick auf einen Messwert öffnet den passenden Verlauf. Bei Fehlern zuerst Dienststatus, HTTPS-Erreichbarkeit und Token-Zuordnung prüfen.
 6. Zum Beenden im Desktop zur Standardoberfläche wechseln und den Prozess mit Ctrl+C stoppen. Bei Updates neue Kopie neben der alten installieren, die geschützte Konfiguration übernehmen und den Fingerprint erneut prüfen.
 
 ## Quellcode

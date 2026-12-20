@@ -3,7 +3,6 @@ import {
   type EnvironmentId,
   type HostPressureLevel,
   type HostResourcesSnapshot,
-  worstHostPressureLevel,
 } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useGT, plural, part } from "gt-react";
@@ -187,11 +186,15 @@ export function ThreadDetailsMachineLoad({
   const unavailable = gt`Unavailable`;
   const storage = summarizeHostStorage(snapshot);
   const link = { to: "/server", search: host ? { host } : {} } as const;
-  // CPU and storage stalls both slow work down, so the CPU row carries the worse of the two.
-  const cpuTone =
-    pressure === undefined
-      ? null
-      : toneOf(worstHostPressureLevel({ ...pressure, memory: "none", disk: "none" }));
+  const cpuTone = toneOf(pressure?.cpu);
+  const diskTone = toneOf(pressure?.disk);
+  const ioPressure = pressure?.io;
+  const ioState =
+    ioPressure === "severe"
+      ? gt({ context: "host pressure level" })`Severe`
+      : ioPressure === "elevated"
+        ? gt({ context: "host pressure level" })`Elevated`
+        : gt({ context: "host pressure level" })`Normal`;
   return (
     <ThreadDetailsSection
       headingId="thread-details-machine-load-heading"
@@ -221,7 +224,7 @@ export function ThreadDetailsMachineLoad({
                       other: part`${{ count: snapshot.cpuCount }} CPUs`,
                     },
                   )}`
-                : gt`Work waits for a free CPU or for the disk, so agents run slowly.`}
+                : gt`Work waits for a free CPU most of the time, so agents and builds run slowly.`}
             </span>
           }
         />
@@ -276,7 +279,7 @@ export function ThreadDetailsMachineLoad({
             link={link}
             label={gt({ context: "machine load row label" })`Disk`}
             fill={storage.primary.usedPercent}
-            tone={toneOf(pressure?.disk)}
+            tone={diskTone}
             muted
             value={formatBytesRange(storage.primary.usedBytes, storage.primary.totalBytes)}
             ariaValue={gt`${{ used: formatBytes(storage.primary.usedBytes) }} of ${{ total: formatBytes(storage.primary.totalBytes) }} used, ${{ free: formatBytes(storage.primary.freeBytes) }} free`}
@@ -289,6 +292,34 @@ export function ThreadDetailsMachineLoad({
             }
           />
         ) : null}
+        <UsageRow
+          link={link}
+          label="I/O"
+          fill={null}
+          tone={toneOf(ioPressure)}
+          muted
+          value={ioState}
+          tooltip={
+            <>
+              <span
+                className={
+                  ioPressure === "severe"
+                    ? "text-error-foreground"
+                    : ioPressure === "elevated"
+                      ? "text-warning-foreground"
+                      : "text-foreground"
+                }
+              >
+                {ioPressure === "severe" || ioPressure === "elevated"
+                  ? gt`Work waits on disk reads and writes most of the time, so agents run slowly.`
+                  : ioState}
+              </span>
+              <span className="text-muted-foreground">
+                {gt`I/O means input/output: reading from and writing to disk.`}
+              </span>
+            </>
+          }
+        />
       </div>
     </ThreadDetailsSection>
   );

@@ -1,17 +1,37 @@
 import { T, useGT, useLocale } from "gt-react";
-import { useState, type ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { cn } from "../../lib/utils";
 import { ServerHistoryChart, type ServerChartSeries } from "./ServerHistoryChart";
 import { summarizeSeries, type SeriesSummary } from "./serverMetrics";
-import { formatClockTime, formatDecimal, formatPercent, formatSampleStamp } from "./serverFormat";
-import type { ServerDataHistoryPoint } from "./serverDataTypes";
+import { sensorDomain, type SensorDomain } from "./serverSensorHints";
+import {
+  formatBytes,
+  formatClockTime,
+  formatDecimal,
+  formatPercent,
+  formatSampleStamp,
+} from "./serverFormat";
+import type {
+  ServerDataHistoryPoint,
+  ServerDataSensors,
+  ServerDataSnapshot,
+} from "./serverDataTypes";
 
-type HistoryTab = "compute" | "load" | "temperature" | "storage";
+export type ServerHistoryTab =
+  | "gpu"
+  | "compute"
+  | "load"
+  | "temperature"
+  | "storage"
+  | "roomTemperature"
+  | "airPressure";
 
 interface TabModel {
   readonly series: readonly ServerChartSeries[];
+  readonly domainMin?: number;
   readonly domainMax: number;
+  readonly formatAxis: (value: number) => string;
   readonly scaleHint?: string;
   readonly emptyLabel: string;
   readonly ariaLabel: string;
@@ -75,25 +95,62 @@ function StatRow({
 
 export function ServerHistoryPanel({
   points,
+  gpu,
+  offlineMessage,
   logicalCores,
+  sensors = null,
+  selectedTab,
+  onSelectTab,
+  sectionRef,
 }: {
+  readonly gpu: ServerDataSnapshot["gpu"];
+  readonly offlineMessage: string | null;
   readonly points: readonly ServerDataHistoryPoint[];
   readonly logicalCores: number | null;
+  readonly sensors?: ServerDataSensors | null;
+  readonly selectedTab: ServerHistoryTab;
+  readonly onSelectTab: (tab: ServerHistoryTab) => void;
+  readonly sectionRef?: Ref<HTMLElement>;
 }) {
   const gt = useGT();
   const locale = useLocale();
-  const [tab, setTab] = useState<HistoryTab>("compute");
+
+  const readings = sensors?.readings ?? [];
+  const hasRoomTemperature =
+    readings.some((reading) => reading.temperatureCelsius !== null) ||
+    points.some(
+      (point) =>
+        point.sensorTemperatureCelsius !== null && point.sensorTemperatureCelsius !== undefined,
+    );
+  const hasAirPressure =
+    readings.some((reading) => reading.pressureHpa !== null) ||
+    points.some(
+      (point) => point.sensorPressureHpa !== null && point.sensorPressureHpa !== undefined,
+    );
+  const tab: ServerHistoryTab =
+    (selectedTab === "gpu" && !gpu) ||
+    (selectedTab === "roomTemperature" && !hasRoomTemperature) ||
+    (selectedTab === "airPressure" && !hasAirPressure)
+      ? "compute"
+      : selectedTab;
 
   const cores = logicalCores === null || logicalCores <= 0 ? 1 : logicalCores;
   const percentFormat = (value: number | null) =>
     value === null ? "–" : (formatPercent(value, locale, 1) ?? "–");
   const temperatureFormat = (value: number | null) =>
     value === null ? "–" : `${formatDecimal(value, locale, 1)} °C`;
+  const pressureFormat = (value: number | null) =>
+    value === null ? "–" : `${formatDecimal(value, locale, 1)} hPa`;
   const loadFormat = (value: number | null) =>
     value === null ? "–" : formatDecimal(value, locale, 2);
   const axisPercent = (value: number) => `${formatDecimal(value, locale, 0)} %`;
   const axisTemperature = (value: number) => `${formatDecimal(value, locale, 0)}°`;
   const axisLoad = (value: number) => formatDecimal(value, locale, 2);
+  const fixedDecimal = (value: number, domain: SensorDomain) =>
+    new Intl.NumberFormat(locale, {
+      minimumFractionDigits: domain.digits,
+      maximumFractionDigits: domain.digits,
+    }).format(value);
 
   const loadSeries = (slot: 0 | 1 | 2) =>
     points.map((point) => (point.loadAverage === null ? null : point.loadAverage[slot] / cores));
@@ -103,11 +160,50 @@ export function ServerHistoryPanel({
   const swapValues = points.map((point) => point.swapPercent);
   const temperatureValues = points.map((point) => point.temperatureCelsius);
   const diskValues = points.map((point) => point.diskPercent);
+  const roomTemperatureValues = points.map((point) => point.sensorTemperatureCelsius ?? null);
+  const airPressureValues = points.map((point) => point.sensorPressureHpa ?? null);
+  const roomTemperatureDomain = sensorDomain(roomTemperatureValues, 0.4);
+  const airPressureDomain = sensorDomain(airPressureValues, 0.8);
   const loadOne = loadSeries(0);
   const loadFive = loadSeries(1);
   const loadFifteen = loadSeries(2);
 
-  const models: Record<HistoryTab, TabModel> = {
+  const gpuSeries: readonly ServerChartSeries[] = gpu
+    ? [
+        {
+          id: "gpu",
+          label: "GPU",
+          color: "var(--color-violet-500, #8b5cf6)",
+          values: points.map((p) => p.gpuPercent ?? null),
+          format: percentFormat,
+        },
+        {
+          id: "vram",
+          label: "VRAM",
+          color: "var(--color-pink-500, #ec4899)",
+          values: points.map((p) => p.vramPercent ?? null),
+          format: percentFormat,
+        },
+      ]
+    : [];
+  const gpuHint = gpu
+    ? [
+        gpu.name,
+        `VRAM ${formatBytes(gpu.usedBytes, locale) ?? "–"} / ${formatBytes(gpu.totalBytes, locale) ?? "–"}`,
+        gpu.temperatureCelsius === null ? null : temperatureFormat(gpu.temperatureCelsius),
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+  const models: Record<ServerHistoryTab, TabModel> = {
+    gpu: {
+      series: gpuSeries,
+      domainMax: 100,
+      formatAxis: axisPercent,
+      scaleHint: gpuHint,
+      emptyLabel: gt`The chart fills as samples arrive.`,
+      ariaLabel: gt`GPU / VRAM`,
+    },
     compute: {
       series: [
         {
@@ -131,10 +227,15 @@ export function ServerHistoryPanel({
           values: swapValues,
           format: percentFormat,
         },
+        ...gpuSeries,
       ],
       domainMax: 100,
+      formatAxis: axisPercent,
+      scaleHint: gpuHint,
       emptyLabel: gt`The chart fills as samples arrive.`,
-      ariaLabel: gt`Measurement history for CPU, memory and swap`,
+      ariaLabel: gpu
+        ? gt`CPU / RAM / Swap / GPU / VRAM`
+        : gt`Measurement history for CPU, memory and swap`,
     },
     load: {
       series: [
@@ -161,6 +262,7 @@ export function ServerHistoryPanel({
         },
       ],
       domainMax: loadChartMax(points, cores),
+      formatAxis: axisLoad,
       scaleHint: gt`Load per core`,
       emptyLabel: gt`The chart fills as samples arrive.`,
       ariaLabel: gt`Measurement history for load per core`,
@@ -169,15 +271,60 @@ export function ServerHistoryPanel({
       series: [
         {
           id: "temperature",
-          label: gt`Temperature`,
+          label: gpu ? "CPU" : gt`Temperature`,
           color: "var(--warning)",
           values: temperatureValues,
           format: temperatureFormat,
         },
+        ...(gpu
+          ? [
+              {
+                id: "gpu-temperature",
+                label: "GPU",
+                color: "var(--color-violet-500, #8b5cf6)",
+                values: points.map((p) => p.gpuTemperatureCelsius ?? null),
+                format: temperatureFormat,
+              },
+            ]
+          : []),
       ],
       domainMax: 100,
+      formatAxis: axisTemperature,
       emptyLabel: gt`The chart fills as samples arrive.`,
-      ariaLabel: gt`Measurement history for CPU temperature`,
+      ariaLabel: gpu ? gt`CPU / GPU (°C)` : gt`Measurement history for CPU temperature`,
+    },
+    roomTemperature: {
+      series: [
+        {
+          id: "room-temperature",
+          label: gt`Room temperature`,
+          color: "var(--warning)",
+          values: roomTemperatureValues,
+          format: temperatureFormat,
+        },
+      ],
+      domainMin: roomTemperatureDomain.min,
+      domainMax: roomTemperatureDomain.max,
+      formatAxis: (value) => `${fixedDecimal(value, roomTemperatureDomain)}°`,
+      emptyLabel: gt`The chart fills as samples arrive.`,
+      ariaLabel: gt`Measurement history for room temperature`,
+    },
+    airPressure: {
+      series: [
+        {
+          id: "air-pressure",
+          label: gt`Air pressure`,
+          color: "var(--primary)",
+          values: airPressureValues,
+          format: pressureFormat,
+        },
+      ],
+      domainMin: airPressureDomain.min,
+      domainMax: airPressureDomain.max,
+      formatAxis: (value) => fixedDecimal(value, airPressureDomain),
+      scaleHint: gt`Normal pressure: 1013 hPa`,
+      emptyLabel: gt`The chart fills as samples arrive.`,
+      ariaLabel: gt`Measurement history for air pressure`,
     },
     storage: {
       series: [
@@ -190,6 +337,7 @@ export function ServerHistoryPanel({
         },
       ],
       domainMax: 100,
+      formatAxis: axisPercent,
       emptyLabel: gt`The chart fills as samples arrive.`,
       ariaLabel: gt`Measurement history for disk usage`,
     },
@@ -197,10 +345,15 @@ export function ServerHistoryPanel({
 
   const active = models[tab];
   const summaries = active.series.map((item) => summarizeSeries(item.values));
-  const tabs: readonly { id: HistoryTab; label: ReactNode }[] = [
-    { id: "compute", label: <T>CPU / RAM</T> },
+  const tabs: readonly { id: ServerHistoryTab; label: ReactNode }[] = [
+    { id: "compute", label: gpu ? <T>CPU / RAM / GPU</T> : <T>CPU / RAM</T> },
+    ...(gpu ? [{ id: "gpu" as const, label: <T>GPU / VRAM</T> }] : []),
     { id: "load", label: <T>Load</T> },
     { id: "temperature", label: <T>Temperature</T> },
+    ...(hasRoomTemperature
+      ? [{ id: "roomTemperature" as const, label: <T>Room temperature</T> }]
+      : []),
+    ...(hasAirPressure ? [{ id: "airPressure" as const, label: <T>Air pressure</T> }] : []),
     { id: "storage", label: <T>Disk</T> },
   ];
 
@@ -208,6 +361,7 @@ export function ServerHistoryPanel({
     <section
       aria-label={gt`Measurement history`}
       className="rounded-lg border border-border/70 bg-card"
+      ref={sectionRef}
     >
       <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 border-b border-border/60 px-5 pt-4 sm:px-6">
         <h2 className="pb-2.5 text-sm font-medium">
@@ -223,7 +377,7 @@ export function ServerHistoryPanel({
             const direction = event.key === "ArrowRight" ? 1 : -1;
             const nextTab = tabs[(index + direction + tabs.length) % tabs.length];
             if (nextTab === undefined) return;
-            setTab(nextTab.id);
+            onSelectTab(nextTab.id);
             const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
             buttons[tabs.indexOf(nextTab)]?.focus();
           }}
@@ -241,7 +395,7 @@ export function ServerHistoryPanel({
               )}
               id={`server-history-tab-${item.id}`}
               key={item.id}
-              onClick={() => setTab(item.id)}
+              onClick={() => onSelectTab(item.id)}
               role="tab"
               tabIndex={tab === item.id ? 0 : -1}
               type="button"
@@ -259,7 +413,7 @@ export function ServerHistoryPanel({
           id="server-history-panel"
           role="tabpanel"
         >
-          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <div className="mb-2 flex min-h-5 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               {active.series.map((item) => (
                 <span
@@ -282,17 +436,19 @@ export function ServerHistoryPanel({
           <ServerHistoryChart
             ariaLabel={active.ariaLabel}
             domainMax={active.domainMax}
-            emptyLabel={active.emptyLabel}
-            formatAxis={
-              tab === "temperature" ? axisTemperature : tab === "load" ? axisLoad : axisPercent
-            }
+            domainMin={active.domainMin ?? 0}
+            emptyLabel={offlineMessage ?? active.emptyLabel}
+            formatAxis={active.formatAxis}
             formatAxisTime={(at) => formatClockTime(at, locale)}
             formatStamp={(at) => formatSampleStamp(at, locale)}
             points={points}
             series={active.series}
           />
 
-          <div className="mt-5 grid grid-cols-[minmax(0,1fr)_repeat(4,minmax(2.75rem,auto))] items-baseline gap-x-3 gap-y-2 border-t border-border/60 pt-4 text-2xs sm:gap-x-5">
+          <div
+            data-server-reading
+            className="mt-5 grid min-h-[calc(6lh+4.5rem)] content-start grid-cols-[minmax(0,1fr)_repeat(4,minmax(2.75rem,auto))] items-baseline gap-x-3 gap-y-2 border-t border-border/60 pt-4 text-2xs sm:gap-x-5"
+          >
             <span className="text-muted-foreground">
               <T>Series</T>
             </span>

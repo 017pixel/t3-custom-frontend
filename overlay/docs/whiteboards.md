@@ -6,8 +6,8 @@ Die Seite öffnet sich über das Whiteboard-Symbol in der Seitenleiste oder übe
 
 1. In der Übersicht ein Projekt auswählen oder „Kein Projekt“ verwenden. „Neu“ öffnet eine leere Fläche. Den Titel oben direkt überschreiben.
 2. Karten mit der Werkzeugleiste anlegen oder auf eine freie Stelle doppelklicken. Bilder, Videos, Links und Text lassen sich auch einfügen oder auf die Fläche ziehen. Markdown-Dateien und kleine Quelltextdateien werden als Text übernommen.
-3. Doppelklick bearbeitet eine Karte. An den Ecken lässt sie sich vergrößern. Zwischen zwei seitlichen Punkten ziehen, um Karten mit einem Pfeil zu verbinden. Auf die Linie klicken, um sie zu beschriften.
-4. Im Chat ein @ und den Boardnamen eingeben. Der Vorschlag enthält den Projektnamen. Der eingefügte Verweis nennt das Lesewerkzeug. Der Agent liest damit den aktuellen Stand. Das Board wird nicht bei jeder Nachricht als vollständige Kopie versendet.
+3. Doppelklick bearbeitet eine Karte. An den Ecken lässt sie sich vergrößern. Textkarten passen ihre Höhe an den Inhalt an, damit nichts abgeschnitten wird, und tragen wie alle Karten eine sichtbare Umrandung. Beim Ziehen rasten Karten an Kanten, Mittellinien und gleichen Abständen anderer Karten ein; Hilfslinien zeigen die Ausrichtung an. Zwischen zwei seitlichen Punkten ziehen, um Karten mit einem Pfeil zu verbinden. Auf die Linie klicken, um sie zu beschriften.
+4. Im Chat ein @ und den Boardnamen eingeben. Der Vorschlag enthält den Projektnamen. Im Chat erscheint der Verweis als kompakter Whiteboard-Chip, der das Board öffnet; der Agent erhält den Link und liest damit den aktuellen Stand. Das Board wird nicht bei jeder Nachricht als vollständige Kopie versendet.
 5. Über die drei Punkte lassen sich Verweise kopieren, Boards duplizieren, als JSON exportieren und löschen. Ein JSON-Export enthält Medien-IDs. Für eine vollständige Sicherung gehören die Mediendateien dazu.
 
 | Taste | Aktion |
@@ -22,7 +22,7 @@ Die Seite öffnet sich über das Whiteboard-Symbol in der Seitenleiste oder übe
 | Strg beziehungsweise Cmd mit Umschalt und Z | Wiederholen |
 | Rücktaste oder Entf | Auswahl entfernen |
 
-Unter **Einstellungen → Allgemein → Whiteboards** sind Punktraster, Einrasten und Übersichtskarte pro Gerät einstellbar. Linkkarten zeigen Adresse und Domain. Die optionale Titelabfrage ruft externe HTTPS-Seiten beim Einfügen einmalig vom Server ab. Sie ist standardmäßig aus. Interne Adressen und Weiterleitungen werden übersprungen.
+Unter **Einstellungen → Allgemein → Whiteboards** sind Punktraster, Einrasten, Ausrichtungshilfen und Übersichtskarte pro Gerät einstellbar. Linkkarten zeigen Adresse und Domain. Die optionale Titelabfrage ruft externe HTTPS-Seiten beim Einfügen einmalig vom Server ab. Sie ist standardmäßig aus. Interne Adressen und Weiterleitungen werden übersprungen.
 
 ## Speicherung und Synchronisierung
 

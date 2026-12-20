@@ -1,4 +1,4 @@
-import type { ServerDataEntry } from "./serverDataTypes";
+import type { ServerDataEntry, ServerDataPayload } from "./serverDataTypes";
 
 /** The upstream service refreshes CPU/RAM every 2 s by default; the dashboard never polls faster than 5 s. */
 const MIN_REFRESH_SECONDS = 5;
@@ -67,4 +67,25 @@ export function readServerSwap(server: ServerDataEntry | undefined, now: number)
     return null;
   }
   return { usedBytes, totalBytes };
+}
+
+export function orderedServers(servers: readonly ServerDataEntry[]) {
+  return servers.toSorted((a, b) => Number(a.state === "offline") - Number(b.state === "offline"));
+}
+
+export function mergeHistory(
+  previous: ServerDataPayload["history"],
+  payload: Pick<ServerDataPayload, "history" | "fetchedAt">,
+  since: number,
+): ServerDataPayload["history"] {
+  if (!since) return payload.history;
+  const cutoff = Date.parse(payload.fetchedAt) - 30 * 60_000;
+  return Object.fromEntries(
+    Object.entries(payload.history).map(([id, incoming]) => {
+      const retained = (previous[id] ?? []).filter(
+        (point) => point.at >= cutoff && point.at < since,
+      );
+      return [id, [...retained, ...incoming].slice(-360)];
+    }),
+  );
 }

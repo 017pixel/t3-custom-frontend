@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { usePanelAnimationSettings, usePanelPresence } from "../../panelAnimations";
 import { observeResize } from "../../lib/observeResize";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
 import { RESIZABLE_WIDTH_PROPERTY, useResizableWidth } from "../../hooks/useResizableWidth";
@@ -47,6 +48,14 @@ export function ThreadDetailsSidebar({
   );
   const drawerOpen = useRightPanelStore((state) =>
     selectThreadPanelOpen(state.threadPanelVisibilityByThreadKey, threadRef, "popover"),
+  );
+  const { active, durationMs } = usePanelAnimationSettings();
+  const { present } = usePanelPresence(
+    inline && inlineOpen,
+    true,
+    active,
+    focusArea["data-workspace-focus-key"],
+    durationMs,
   );
   const [maxWidth, setMaxWidth] = useState(MAX_WIDTH);
   const { width, setWidth, handlers } = useResizableWidth({
@@ -88,16 +97,23 @@ export function ThreadDetailsSidebar({
     </>
   );
   if (inline) {
-    return inlineOpen ? (
+    return present ? (
       <aside
         {...focusArea}
         ref={observeRow}
+        inert={!inlineOpen}
+        data-open={inlineOpen}
         role={undefined}
         data-thread-details-card=""
         data-thread-details-panel="inline"
         onContextMenu={onContextMenu}
-        className="relative flex min-h-0 w-(--resizable-width) shrink-0 flex-col border-s bg-sidebar pt-(--workspace-topbar-height) text-sidebar-foreground outline-none has-[>[data-ascii-wallpaper]]:isolate"
-        style={{ [RESIZABLE_WIDTH_PROPERTY]: `${width}px` } as CSSProperties}
+        className="transition-[margin-inline-end] ease-out starting:me-[calc(-1*var(--resizable-width))] data-[open=false]:me-[calc(-1*var(--resizable-width))] relative flex min-h-0 w-(--resizable-width) shrink-0 flex-col border-s bg-sidebar pt-(--workspace-topbar-height) text-sidebar-foreground outline-none has-[>[data-ascii-wallpaper]]:isolate"
+        style={
+          {
+            transitionDuration: active ? `${durationMs}ms` : "0ms",
+            [RESIZABLE_WIDTH_PROPERTY]: `${width}px`,
+          } as CSSProperties
+        }
       >
         <RightPanelResizeHandle
           handlers={handlers}
@@ -136,7 +152,11 @@ export function ThreadDetailsSidebar({
         useRightPanelStore.getState().setThreadPanelOpen(threadRef, "popover", open);
       }}
     >
-      <SheetPopup className="max-w-[22rem]" side="right">
+      <SheetPopup
+        transitionDurationMs={active ? durationMs : 0}
+        className="max-w-[22rem]"
+        side="right"
+      >
         <div
           {...focusArea}
           data-thread-details-card=""

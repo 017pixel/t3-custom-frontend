@@ -1,6 +1,6 @@
-// @effect-diagnostics extendsNativeError:off -- HTTP failures carry a status outside the Effect runtime.
+// oxlint-disable effecttsgo/extends-native-error -- HTTP failures carry a status outside the Effect runtime.
 import { useEffect, useState } from "react";
-import { desktop, desktopHost, endpoint, type Summary } from "./model";
+import { endpoint, type Summary } from "./model";
 
 export class ApiError extends Error {
   status: number;
@@ -28,6 +28,7 @@ export async function request<T>(
   if (!result.ok) throw new ApiError(result.status, value.error ?? "Verbindung fehlgeschlagen");
   return value;
 }
+export { boardReference } from "./reference";
 export function useBoardList(active: boolean, query = "") {
   const [list, set] = useState<Summary[]>([]);
   const [error, setError] = useState(false);
@@ -55,9 +56,4 @@ export function useBoardList(active: boolean, query = "") {
     };
   }, [active, query]);
   return { list, error };
-}
-export function boardReference(board: Pick<Summary, "title" | "id">) {
-  const host = desktop ? desktopHost : location.origin;
-  const title = board.title.replace(/[[\]\r\n\\]/g, " ");
-  return `[Whiteboard · ${title}](${host}/whiteboards?board=${board.id}) (Kontext mit whiteboard_read abrufen)`;
 }

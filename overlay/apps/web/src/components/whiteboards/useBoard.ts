@@ -1,7 +1,7 @@
 import { useGT } from "gt-react";
-import { mergeBoards } from "./merge";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, request } from "./api";
+import { mergeBoards } from "./merge";
 import { content, type Board, type Content } from "./model";
 
 export function useBoard(initial: Board) {
@@ -77,7 +77,7 @@ export function useBoard(initial: Board) {
   function change(
     fn: (prev: Content) => Content,
     group = "",
-    mode: "normal" | "history" | "view" = "normal",
+    mode: "normal" | "history" | "view" | "auto" = "normal",
   ) {
     const state = stateRef.current;
     const next = fn(state.doc);

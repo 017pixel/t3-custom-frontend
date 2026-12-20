@@ -20,6 +20,27 @@ export interface ServerDataService {
   readonly checkedAt: string | null;
 }
 
+/** Optional room-sensor extension data, separate from the Wrapt host snapshot. */
+export interface ServerDataSensorReading {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: string | null;
+  readonly location: string | null;
+  readonly bus: string | null;
+  readonly address: string | null;
+  readonly temperatureCelsius: number | null;
+  readonly humidityPercent: number | null;
+  readonly pressureHpa: number | null;
+  readonly sampledAt: string | null;
+}
+
+export interface ServerDataSensors {
+  readonly generatedAt: string | null;
+  readonly readings: readonly ServerDataSensorReading[];
+  readonly warnings: readonly string[];
+  readonly error: { readonly code: string; readonly message: string } | null;
+}
+
 export interface ServerDataSnapshot {
   readonly schemaVersion: number;
   readonly status: "online" | "degraded";
@@ -34,6 +55,13 @@ export interface ServerDataSnapshot {
     readonly architecture: string | null;
     readonly uptimeSeconds: number | null;
   };
+  readonly gpu?: {
+    readonly name: string;
+    readonly usagePercent: number | null;
+    readonly usedBytes: number | null;
+    readonly totalBytes: number | null;
+    readonly temperatureCelsius: number | null;
+  } | null;
   readonly cpu: {
     readonly brand: string | null;
     readonly physicalCores: number | null;
@@ -64,6 +92,8 @@ export interface ServerDataEntry {
   readonly name: string;
   readonly state: ServerDataState;
   readonly snapshot: ServerDataSnapshot | null;
+  readonly sensors?: ServerDataSensors | null;
+  readonly offlineSince?: string | null;
   readonly lastSuccessAt: string | null;
   readonly error: { readonly code: string; readonly message: string } | null;
   readonly refreshSeconds: number;
@@ -77,12 +107,17 @@ export interface ServerDataEntry {
 export interface ServerDataHistoryPoint {
   /** Epoch milliseconds. */
   readonly at: number;
+  readonly gpuTemperatureCelsius?: number | null;
+  readonly gpuPercent?: number | null;
+  readonly vramPercent?: number | null;
   readonly cpuPercent: number | null;
   readonly memoryPercent: number | null;
   readonly swapPercent: number | null;
   readonly diskPercent: number | null;
   readonly temperatureCelsius: number | null;
   readonly loadAverage: readonly [number, number, number] | null;
+  readonly sensorTemperatureCelsius?: number | null;
+  readonly sensorPressureHpa?: number | null;
 }
 
 export interface ServerDataPayload {

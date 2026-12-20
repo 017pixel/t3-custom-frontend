@@ -1,3 +1,5 @@
 WRAPT_SERVER_DATA_MAIN_URL=http://127.0.0.1:4010/api/v1/status
 WRAPT_SERVER_DATA_MAIN_NAME=Main
 WRAPT_SERVER_DATA_TOKEN_MAIN=
+# Optional room sensor API for this host (HTTPS or loopback only).
+# WRAPT_SENSOR_API_MAIN_URL=http://127.0.0.1:4021/api/v1/sensors

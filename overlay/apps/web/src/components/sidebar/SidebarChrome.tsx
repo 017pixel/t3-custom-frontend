@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
-import { memo } from "react";
+import { memo, useEffect } from "react";
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 
 import { useAtomValue } from "@effect/atom-react";
@@ -272,6 +272,17 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     }
     void navigate({ to: "/usage" });
   };
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Warm the server route once after the sidebar has painted.
+  useEffect(() => {
+    const warm = () => void router.preloadRoute({ to: "/server" }).catch(() => undefined);
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warm, { timeout: 1000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(warm, 150);
+    return () => window.clearTimeout(timer);
+  }, [router]);
 
   const handleServerClick = () => {
     if (isMobile) {

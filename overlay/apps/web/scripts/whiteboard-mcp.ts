@@ -65,7 +65,7 @@ server.registerTool(
   "whiteboard_create",
   {
     description:
-      "Create a T3 whiteboard. Project is an optional workspace path. Use unique short node IDs, positions in pixels and edges between IDs. Leave at least 40 px between cards.",
+      "Create a T3 whiteboard. Project is an optional workspace path. Use unique short node IDs, positions in pixels and edges between IDs. Leave at least 40 px between cards; text cards auto-size to their content.",
     inputSchema: schema.shape,
     annotations: { destructiveHint: false, openWorldHint: false },
   },
@@ -75,7 +75,7 @@ server.registerTool(
   "whiteboard_update",
   {
     description:
-      "Edit a T3 whiteboard after reading it. Supply the revision you read. Omitted fields are preserved. Supplied nodes or edges REPLACE the corresponding full array. On conflict read again.",
+      "Edit a T3 whiteboard after reading it. Supply the revision you read. Omitted fields are preserved. Supplied nodes or edges REPLACE the corresponding full array. On conflict read again. Leave at least 40 px between cards; text cards auto-size to their content.",
     inputSchema: {
       id,
       revision,

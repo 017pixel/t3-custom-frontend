@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { findServerByHost, readServerSwap } from "./serverDataLogic";
+import { findServerByHost, mergeHistory, orderedServers, readServerSwap } from "./serverDataLogic";
 import { normalizeStatusPayload } from "./serverDataNormalize";
 import type { ServerDataEntry } from "./serverDataTypes";
 
@@ -39,4 +39,56 @@ describe("sidebar swap fallback", () => {
     expect(readServerSwap({ ...reading, state: "offline" }, now)).toBeNull();
     expect(readServerSwap(server("3060", 16_384), now)).toBeNull();
   });
+});
+
+it("places offline servers last even when a previous measurement exists", () => {
+  const offline = { ...server("main", 1), state: "offline" as const };
+  const degraded = { ...server("research", 1), state: "degraded" as const };
+  const entries = [
+    offline,
+    degraded,
+    server("3070", 1),
+    { ...offline, id: "3060", snapshot: null },
+  ];
+  expect(orderedServers(entries).map((s) => s.id)).toEqual(["research", "3070", "main", "3060"]);
+  expect(entries[0]).toBe(offline);
+});
+
+it("merges history once at the cursor and expires old samples during an outage", () => {
+  const point = (at: number) => ({
+    at,
+    cpuPercent: 10,
+    memoryPercent: null,
+    swapPercent: null,
+    diskPercent: null,
+    temperatureCelsius: null,
+    loadAverage: null,
+  });
+  const previous = { main: [point(0), point(now - 5), point(now)] };
+  const payload = {
+    fetchedAt: new Date(now + 5).toISOString(),
+    history: { main: [point(now), point(now + 1)] },
+  };
+  expect(mergeHistory(previous, payload, now).main?.map((p) => p.at)).toEqual([
+    now - 5,
+    now,
+    now + 1,
+  ]);
+  expect(mergeHistory(previous, { ...payload, history: { main: [] } }, now).main).toEqual([
+    point(now - 5),
+  ]);
+  expect(mergeHistory(previous, payload, 0)).toEqual(payload.history);
+});
+
+it("keeps GPU readings optional and preserves zero utilization", () => {
+  const server = { id: "test", name: "Test" };
+  expect(normalizeStatusPayload({ server }).gpu).toBeNull();
+  const gpu = {
+    name: "Tesla T4",
+    usagePercent: 0,
+    usedBytes: 1024,
+    totalBytes: 2048,
+    temperatureCelsius: 43,
+  };
+  expect(normalizeStatusPayload({ server, gpu }).gpu).toEqual(gpu);
 });

@@ -1,7 +1,10 @@
+import type { HostPressure, HostPressureLevel } from "@t3tools/contracts";
 import { T, useGT, useLocale } from "gt-react";
 import type { ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { PressureStateLabel } from "./ServerPressurePanel";
 import { ServerSparkline } from "./ServerSparkline";
 import { fullestStorage, loadPerCore, memoryUsedPercent, swapUsedPercent } from "./serverMetrics";
 import { formatBytes, formatDecimal } from "./serverFormat";
@@ -15,7 +18,10 @@ interface MetricCellProps {
   readonly values: readonly (number | null)[];
   readonly sparklineMax?: number;
   readonly tone: string;
+  readonly tooltip?: ReactNode;
 }
+
+const CELL_CLASS = "flex min-w-0 flex-col gap-2.5";
 
 function MetricCell({
   label,
@@ -25,17 +31,48 @@ function MetricCell({
   values,
   sparklineMax = 100,
   tone,
+  tooltip,
 }: MetricCellProps) {
-  return (
-    <div className="flex min-w-0 flex-col gap-2.5 lg:border-s lg:border-border/60 lg:ps-5 lg:first:border-s-0 lg:first:ps-0">
+  const content = (
+    <>
       <span className="text-2xs text-muted-foreground">{label}</span>
-      <span className="flex min-w-0 items-baseline gap-1">
-        <span className="font-medium text-3xl leading-none tabular-nums">{value}</span>
-        {unit === undefined ? null : <span className="text-sm text-muted-foreground">{unit}</span>}
+      <span
+        data-server-reading
+        className="flex min-h-7 min-w-0 items-baseline gap-1 whitespace-nowrap xl:min-h-8"
+      >
+        <span className="font-medium text-2xl xl:text-3xl leading-none tabular-nums">{value}</span>
+        {value === "–" || unit === undefined ? null : (
+          <span className="text-sm text-muted-foreground">{unit}</span>
+        )}
       </span>
-      <span className="truncate text-2xs text-muted-foreground">{detail}</span>
+      <span className="min-h-4 text-pretty text-2xs leading-4 text-muted-foreground">
+        {value === "–" ? "\u00a0" : detail}
+      </span>
       <ServerSparkline className={cn("mt-auto", tone)} max={sparklineMax} values={values} />
-    </div>
+    </>
+  );
+  if (tooltip === undefined) {
+    return <div className={CELL_CLASS}>{content}</div>;
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <div
+            className={cn(
+              CELL_CLASS,
+              "rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            )}
+            tabIndex={0}
+          />
+        }
+      >
+        {content}
+      </TooltipTrigger>
+      <TooltipPopup side="top" sideOffset={8}>
+        <div className="flex flex-col gap-1">{tooltip}</div>
+      </TooltipPopup>
+    </Tooltip>
   );
 }
 
@@ -57,9 +94,11 @@ function loadSparklineMax(values: readonly (number | null)[]): number {
 export function ServerMetricGrid({
   server,
   history,
+  pressure = null,
 }: {
   readonly server: ServerDataEntry;
   readonly history: readonly ServerDataHistoryPoint[];
+  readonly pressure?: HostPressure | null;
 }) {
   const gt = useGT();
   const locale = useLocale();
@@ -90,13 +129,21 @@ export function ServerMetricGrid({
   const loadOne = load?.[0] ?? null;
   const loadFive = load?.[1] ?? null;
   const loadFifteen = load?.[2] ?? null;
+  const ioLevel: HostPressureLevel = pressure?.io ?? "none";
+  const ioKnown = pressure !== null;
+  const ioTone =
+    ioLevel === "severe"
+      ? "text-error-foreground"
+      : ioLevel === "elevated"
+        ? "text-warning-foreground"
+        : "text-muted-foreground";
 
   return (
     <section
-      aria-label={gt`Live values`}
+      aria-label={server.state === "offline" ? gt`Last measurement` : gt`Live values`}
       className="rounded-lg border border-border/70 bg-card px-5 py-5 sm:px-6"
     >
-      <div className="grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-3 lg:grid-cols-6 lg:gap-0">
+      <div className="grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-3 lg:grid-cols-7 lg:gap-y-0">
         <MetricCell
           detail={
             loadOne === null || perCore === null ? (
@@ -108,7 +155,7 @@ export function ServerMetricGrid({
           label={<T>CPU</T>}
           tone="text-primary"
           unit={cpuPercent === null ? undefined : "%"}
-          value={cpuPercent === null ? <T>Unknown</T> : formatDecimal(cpuPercent, locale, 1)}
+          value={cpuPercent === null ? "–" : formatDecimal(cpuPercent, locale, 1)}
           values={cpuSeries}
         />
         <MetricCell
@@ -122,7 +169,7 @@ export function ServerMetricGrid({
           label={<T>Memory</T>}
           tone="text-success"
           unit={memoryBytes?.unit}
-          value={memoryBytes?.amount ?? <T>Unknown</T>}
+          value={memoryBytes?.amount ?? "–"}
           values={memorySeries}
         />
         <MetricCell
@@ -136,8 +183,38 @@ export function ServerMetricGrid({
           label={<T>Disk</T>}
           tone="text-info"
           unit="%"
-          value={diskPercent === null ? <T>Unknown</T> : formatDecimal(diskPercent, locale, 1)}
+          value={diskPercent === null ? "–" : formatDecimal(diskPercent, locale, 1)}
           values={diskSeries}
+        />
+        <MetricCell
+          detail={<T>Input/output</T>}
+          label="I/O"
+          tone={ioTone}
+          tooltip={
+            <>
+              <span className={ioTone}>
+                <PressureStateLabel level={ioLevel} />
+              </span>
+              <span className="text-muted-foreground">
+                {gt`I/O means input/output: reading from and writing to disk.`}
+              </span>
+              {ioLevel === "none" ? null : (
+                <span className={ioTone}>
+                  {gt`Work waits on disk reads and writes most of the time, so agents run slowly.`}
+                </span>
+              )}
+            </>
+          }
+          value={
+            ioKnown ? (
+              <span className="text-lg xl:text-xl">
+                <PressureStateLabel level={ioLevel} />
+              </span>
+            ) : (
+              "–"
+            )
+          }
+          values={[]}
         />
         <MetricCell
           detail={<T>CPU sensor</T>}
@@ -145,7 +222,7 @@ export function ServerMetricGrid({
           sparklineMax={100}
           tone="text-warning"
           unit="°C"
-          value={temperature === null ? <T>Unknown</T> : formatDecimal(temperature, locale, 1)}
+          value={temperature === null ? "–" : formatDecimal(temperature, locale, 1)}
           values={temperatureSeries}
         />
         <MetricCell
@@ -159,7 +236,7 @@ export function ServerMetricGrid({
           label={<T>Load</T>}
           sparklineMax={loadSparklineMax(loadSeries)}
           tone="text-foreground/50"
-          value={loadOne === null ? <T>Unknown</T> : formatDecimal(loadOne, locale)}
+          value={loadOne === null ? "–" : formatDecimal(loadOne, locale)}
           values={loadSeries}
         />
         <MetricCell
@@ -173,7 +250,7 @@ export function ServerMetricGrid({
           label={<T>Swap</T>}
           tone="text-warning"
           unit={swapBytes?.unit}
-          value={swapBytes?.amount ?? <T>Unknown</T>}
+          value={swapBytes?.amount ?? "–"}
           values={swapSeries}
         />
       </div>

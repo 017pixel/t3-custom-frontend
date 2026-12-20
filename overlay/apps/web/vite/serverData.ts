@@ -1,13 +1,18 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Vite's Connect middleware runs outside the Effect runtime.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Vite's Connect middleware runs outside the Effect runtime.
 import type * as NodeHttp from "node:http";
 import type { Connect, Plugin, ViteDevServer } from "vite-plus";
 
 import { backoffSeconds, refreshDelaySeconds } from "../src/components/server/serverDataLogic";
 import { normalizeStatusPayload } from "../src/components/server/serverDataNormalize";
+import {
+  emptySensorsWithError,
+  normalizeSensorsPayload,
+} from "../src/components/server/serverSensorData";
 import type {
   ServerDataEntry,
   ServerDataHistoryPoint,
   ServerDataPayload,
+  ServerDataSensors,
   ServerDataSnapshot,
   ServerDataState,
 } from "../src/components/server/serverDataTypes";
@@ -28,11 +33,15 @@ interface SourceConfig {
   readonly name: string;
   readonly url: string;
   readonly tokenEnv: string;
+  /** Optional sensor extension endpoint for this source. */
+  readonly sensorUrl?: string | undefined;
 }
 
 interface SourceState {
   snapshot: ServerDataSnapshot | null;
   history: ServerDataHistoryPoint[];
+  sensors: ServerDataSensors | null;
+  offlineSince: string | null;
   lastSuccessAt: number | null;
   state: ServerDataState;
   error: { code: string; message: string } | null;
@@ -41,27 +50,50 @@ interface SourceState {
   failures: number;
   nextAttemptAt: number;
   inFlight: Promise<void> | null;
+  sensorFailures: number;
+  sensorNextAttemptAt: number;
+  sensorInFlight: Promise<void> | null;
+}
+
+function validateEndpoint(key: string, url: string): void {
+  const endpoint = new URL(url);
+  if (
+    endpoint.protocol !== "https:" &&
+    !(endpoint.protocol === "http:" && endpoint.hostname === "127.0.0.1")
+  ) {
+    throw new Error("Use HTTPS or loopback for " + key);
+  }
 }
 
 function configuredSources(): readonly SourceConfig[] {
-  return Object.keys(process.env).sort().flatMap((key) => {
-    const id = /^WRAPT_SERVER_DATA_([A-Z0-9]+)_URL$/.exec(key)?.[1];
-    const url = process.env[key]?.trim();
-    if (!id || !url) return [];
-    const endpoint = new URL(url);
-    if (endpoint.protocol !== "https:" &&
-        !(endpoint.protocol === "http:" && endpoint.hostname === "127.0.0.1")) {
-      throw new Error("Use HTTPS or loopback for " + key);
-    }
-    return [{ id, url, name: process.env[`WRAPT_SERVER_DATA_${id}_NAME`] || id,
-      tokenEnv: `WRAPT_SERVER_DATA_TOKEN_${id}` }];
-  });
+  return Object.keys(process.env)
+    .sort()
+    .flatMap((key) => {
+      const id = /^WRAPT_SERVER_DATA_([A-Z0-9]+)_URL$/.exec(key)?.[1];
+      const url = process.env[key]?.trim();
+      if (!id || !url) return [];
+      validateEndpoint(key, url);
+      const sensorKey = `WRAPT_SENSOR_API_${id}_URL`;
+      const sensorUrl = process.env[sensorKey]?.trim();
+      if (sensorUrl) validateEndpoint(sensorKey, sensorUrl);
+      return [
+        {
+          id,
+          url,
+          name: process.env[`WRAPT_SERVER_DATA_${id}_NAME`]?.trim() || id,
+          tokenEnv: `WRAPT_SERVER_DATA_TOKEN_${id}`,
+          sensorUrl: sensorUrl || undefined,
+        },
+      ];
+    });
 }
 
 function initialState(): SourceState {
   return {
     snapshot: null,
     history: [],
+    sensors: null,
+    offlineSince: null,
     lastSuccessAt: null,
     state: "offline",
     error: null,
@@ -70,6 +102,9 @@ function initialState(): SourceState {
     failures: 0,
     nextAttemptAt: 0,
     inFlight: null,
+    sensorFailures: 0,
+    sensorNextAttemptAt: 0,
+    sensorInFlight: null,
   };
 }
 
@@ -82,7 +117,11 @@ function percentOf(usedBytes: number | null, totalBytes: number | null): number 
   return roundOneDecimal(Math.min(100, Math.max(0, (usedBytes / totalBytes) * 100)));
 }
 
-function historyPoint(snapshot: ServerDataSnapshot, at: number): ServerDataHistoryPoint {
+function historyPoint(
+  snapshot: ServerDataSnapshot,
+  sensors: ServerDataSensors | null,
+  at: number,
+): ServerDataHistoryPoint {
   const memoryPercent = percentOf(
     snapshot.memory?.usedBytes ?? null,
     snapshot.memory?.totalBytes ?? null,
@@ -94,21 +133,27 @@ function historyPoint(snapshot: ServerDataSnapshot, at: number): ServerDataHisto
   const diskPercents = snapshot.storage.flatMap((entry) =>
     entry.usedPercent === null ? [] : [entry.usedPercent],
   );
+  const sensor = sensors?.readings[0] ?? null;
   return {
     at,
+    gpuTemperatureCelsius: snapshot.gpu?.temperatureCelsius ?? null,
+    gpuPercent: snapshot.gpu?.usagePercent ?? null,
+    vramPercent: percentOf(snapshot.gpu?.usedBytes ?? null, snapshot.gpu?.totalBytes ?? null),
     cpuPercent: snapshot.cpu?.usagePercent ?? null,
     memoryPercent,
     swapPercent,
     diskPercent: diskPercents.length > 0 ? Math.max(...diskPercents) : null,
     temperatureCelsius: snapshot.cpu?.temperatureCelsius ?? null,
     loadAverage: snapshot.cpu?.loadAverage ?? null,
+    sensorTemperatureCelsius: sensor?.temperatureCelsius ?? null,
+    sensorPressureHpa: sensor?.pressureHpa ?? null,
   };
 }
 
 function appendHistory(state: SourceState, snapshot: ServerDataSnapshot, at: number): void {
   const previous = state.history.at(-1);
   if (previous !== undefined && at - previous.at < HISTORY_MIN_GAP_MS) return;
-  state.history.push(historyPoint(snapshot, at));
+  state.history.push(historyPoint(snapshot, state.sensors, at));
   if (state.history.length > HISTORY_MAX_POINTS) {
     state.history.splice(0, state.history.length - HISTORY_MAX_POINTS);
   }
@@ -124,6 +169,7 @@ function failureForStatus(status: number): { code: string; message: string } {
 function applySuccess(state: SourceState, snapshot: ServerDataSnapshot): void {
   const now = Date.now();
   state.snapshot = snapshot;
+  state.offlineSince = null;
   state.lastSuccessAt = now;
   state.state = snapshot.status;
   state.error = null;
@@ -135,6 +181,7 @@ function applySuccess(state: SourceState, snapshot: ServerDataSnapshot): void {
 }
 
 function applyFailure(state: SourceState, error: { code: string; message: string }): void {
+  state.offlineSince ??= new Date().toISOString();
   state.state = "offline";
   state.error = error;
   state.failures += 1;
@@ -196,12 +243,76 @@ function startRefresh(source: SourceConfig, state: SourceState): Promise<void> {
   return state.inFlight;
 }
 
+function applySensorFailure(state: SourceState, error: { code: string; message: string }): void {
+  state.sensors = state.sensors ? { ...state.sensors, error } : emptySensorsWithError(error);
+  state.sensorFailures += 1;
+  state.sensorNextAttemptAt = Date.now() + backoffSeconds(state.sensorFailures) * 1_000;
+}
+
+async function refreshSensors(source: SourceConfig, state: SourceState): Promise<void> {
+  if (!source.sensorUrl) return;
+  let response: Response;
+  try {
+    response = await fetch(source.sensorUrl, {
+      headers: { Accept: "application/json" },
+      redirect: "error",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch (error) {
+    const timedOut =
+      error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    applySensorFailure(
+      state,
+      timedOut
+        ? { code: "TIMEOUT", message: "Zeitüberschreitung beim Sensorabruf." }
+        : { code: "UNREACHABLE", message: "Sensor-API nicht erreichbar." },
+    );
+    return;
+  }
+  if (!response.ok) {
+    applySensorFailure(state, failureForStatus(response.status));
+    return;
+  }
+  const text = await response.text().catch(() => "");
+  if (text.length > MAX_RESPONSE_BYTES) {
+    applySensorFailure(state, { code: "INVALID_RESPONSE", message: "Sensorantwort ist zu groß." });
+    return;
+  }
+  try {
+    const payload = normalizeSensorsPayload(JSON.parse(text));
+    state.sensors = {
+      generatedAt: payload.generatedAt,
+      readings: payload.readings,
+      warnings: payload.warnings,
+      error: null,
+    };
+    state.sensorFailures = 0;
+    state.sensorNextAttemptAt = Date.now() + refreshDelaySeconds(payload.refreshSeconds) * 1_000;
+  } catch {
+    applySensorFailure(state, {
+      code: "INVALID_RESPONSE",
+      message: "Ungültige Antwort der Sensor-API.",
+    });
+  }
+}
+
+function startSensorRefresh(source: SourceConfig, state: SourceState): Promise<void> {
+  if (!source.sensorUrl) return Promise.resolve();
+  if (state.sensorInFlight) return state.sensorInFlight;
+  state.sensorInFlight = refreshSensors(source, state).finally(() => {
+    state.sensorInFlight = null;
+  });
+  return state.sensorInFlight;
+}
+
 function entryFor(source: SourceConfig, state: SourceState): ServerDataEntry {
   return {
     id: source.id,
     name: state.snapshot?.server.name ?? source.name,
     state: state.state,
     snapshot: state.snapshot,
+    sensors: state.sensors,
+    offlineSince: state.offlineSince,
     lastSuccessAt: state.lastSuccessAt ? new Date(state.lastSuccessAt).toISOString() : null,
     error: state.error,
     refreshSeconds: state.refreshSeconds,
@@ -219,8 +330,10 @@ export function serverDataPlugin(): Plugin {
     const now = Date.now();
     for (const source of sources) {
       const state = states.get(source.id);
-      if (state !== undefined && now >= state.nextAttemptAt) {
-        void startRefresh(source, state);
+      if (state === undefined) continue;
+      if (now >= state.nextAttemptAt) void startRefresh(source, state);
+      if (source.sensorUrl && now >= state.sensorNextAttemptAt) {
+        void startSensorRefresh(source, state);
       }
     }
   };
@@ -229,17 +342,27 @@ export function serverDataPlugin(): Plugin {
     res: NodeHttp.ServerResponse,
     headOnly: boolean,
     includeHistory: boolean,
+    since: number,
   ) => {
     const now = Date.now();
     const due = sources.filter((source) => now >= (states.get(source.id)?.nextAttemptAt ?? 0));
-    const cold = due.filter((source) => states.get(source.id)?.snapshot === null);
-    for (const source of due) startRefresh(source, states.get(source.id)!);
-    if (cold.length > 0) {
-      await Promise.allSettled(
-        cold
-          .map((source) => states.get(source.id)?.inFlight)
-          .filter((promise): promise is Promise<void> => promise !== undefined),
-      );
+    const cold = due.filter(
+      (source) => states.get(source.id)?.failures === 0 && !states.get(source.id)?.snapshot,
+    );
+    for (const source of due) {
+      const state = states.get(source.id)!;
+      startRefresh(source, state);
+      if (source.sensorUrl && now >= state.sensorNextAttemptAt) startSensorRefresh(source, state);
+    }
+    if (cold.length > 0 && cold.length === sources.length) {
+      await Promise.race([
+        new Promise<void>((resolve) => setTimeout(resolve, 350)),
+        Promise.allSettled(
+          cold
+            .map((source) => states.get(source.id)?.inFlight)
+            .filter((promise): promise is Promise<void> => promise !== undefined),
+        ),
+      ]);
     }
 
     const payload: ServerDataPayload = {
@@ -248,7 +371,7 @@ export function serverDataPlugin(): Plugin {
       history: includeHistory
         ? Object.fromEntries(
             sources.map((source) => {
-              const cutoff = Date.now() - HISTORY_WINDOW_MS;
+              const cutoff = Math.max(Date.now() - HISTORY_WINDOW_MS, since);
               const history = (states.get(source.id)?.history ?? []).filter(
                 (point) => point.at >= cutoff,
               );
@@ -282,20 +405,23 @@ export function serverDataPlugin(): Plugin {
         res.end();
         return;
       }
-      void respond(res, req.method === "HEAD", url.searchParams.get("history") !== "0").catch(
-        (error: unknown) => {
-          server.config.logger.error(
-            `[server-data] snapshot failed: ${error instanceof Error ? error.message : "unknown"}`,
-          );
-          if (!res.headersSent) {
-            res.writeHead(500, {
-              "Cache-Control": "no-store",
-              "Content-Type": "application/json; charset=utf-8",
-            });
-          }
-          res.end(JSON.stringify({ error: { code: "INTERNAL", message: "Interner Fehler." } }));
-        },
-      );
+      void respond(
+        res,
+        req.method === "HEAD",
+        url.searchParams.get("history") !== "0",
+        Number(url.searchParams.get("since")) || 0,
+      ).catch((error: unknown) => {
+        server.config.logger.error(
+          `[server-data] snapshot failed: ${error instanceof Error ? error.message : "unknown"}`,
+        );
+        if (!res.headersSent) {
+          res.writeHead(500, {
+            "Cache-Control": "no-store",
+            "Content-Type": "application/json; charset=utf-8",
+          });
+        }
+        res.end(JSON.stringify({ error: { code: "INTERNAL", message: "Interner Fehler." } }));
+      });
     };
     server.middlewares.use(handle);
   };
@@ -306,8 +432,9 @@ export function serverDataPlugin(): Plugin {
     configResolved(config) {
       for (const source of sources) {
         const hasToken = Boolean(process.env[source.tokenEnv]?.trim());
+        const sensors = source.sensorUrl ? ` sensors -> ${source.sensorUrl}` : "";
         config.logger.info(
-          `[server-data] ${source.id} -> ${source.url} (${source.tokenEnv}: ${hasToken ? "set" : "missing"})`,
+          `[server-data] ${source.id} -> ${source.url} (${source.tokenEnv}: ${hasToken ? "set" : "missing"})${sensors}`,
         );
       }
     },

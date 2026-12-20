@@ -1,3 +1,4 @@
+import { chartVertices } from "./serverMotion";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { observeResize } from "../../lib/observeResize";
@@ -60,9 +61,11 @@ function buildSeriesPath(
     if (segment.length === 0) return;
     const start = xForTime(points[segmentStart]?.at ?? range.first, range);
     const end = xForTime(points[segmentStart + segment.length - 1]?.at ?? range.last, range);
-    line += segment.map((command, index) => `${index === 0 ? "M" : "L"}${command}`).join("");
+    const vertices =
+      segmentStart === 0 && segment.length === points.length ? chartVertices(segment) : segment;
+    line += vertices.map((command, index) => `${index === 0 ? "M" : "L"}${command}`).join("");
     area += `M${start.toFixed(2)},${baseline.toFixed(2)}`;
-    for (const command of segment) {
+    for (const command of vertices) {
       area += `L${command}`;
     }
     area += `L${end.toFixed(2)},${baseline.toFixed(2)}Z`;
@@ -300,7 +303,7 @@ export function ServerHistoryChart({
         >
           <svg
             aria-hidden="true"
-            className="h-full w-full"
+            className="h-full w-full motion-safe:[&>path]:transition-[d] motion-safe:[&>path]:duration-150 motion-safe:[&>path]:ease-out"
             preserveAspectRatio="none"
             viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
           >
@@ -384,7 +387,7 @@ export function ServerHistoryChart({
 
           {empty ? (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-xs text-muted-foreground">
-              {emptyLabel}
+              <span className="bg-card px-3 py-1">{emptyLabel}</span>
             </div>
           ) : null}
 
@@ -401,7 +404,7 @@ export function ServerHistoryChart({
 
       <div
         aria-hidden="true"
-        className="mt-2 flex justify-between ps-13 text-2xs text-muted-foreground"
+        className="mt-2 flex min-h-lh justify-between ps-13 text-2xs text-muted-foreground"
       >
         <span>{points.length === 0 ? "" : formatAxisTime(range.first)}</span>
         <span>{points.length === 0 ? "" : formatAxisTime(midTime)}</span>

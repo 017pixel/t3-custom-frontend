@@ -14,6 +14,7 @@ import {
   applyNodeChanges,
   applyEdgeChanges,
   useReactFlow,
+  type NodeChange,
   type XYPosition,
 } from "@xyflow/react";
 import {
@@ -53,6 +54,8 @@ import { ProjectSelect, type PageProps } from "./ProjectSelect";
 import { useBoardPreferences } from "./preferences";
 import { CardActions, CardView } from "./CardView";
 import { Drawing } from "./Drawing";
+import { SnapGuides } from "./SnapGuides";
+import { computeSnap, type SnapBox, type SnapGuide } from "./snapping";
 import { useBoard } from "./useBoard";
 import { boardReference, request } from "./api";
 import {
@@ -150,6 +153,9 @@ export function Editor({ initial, go, projects, openFile }: PageProps & { initia
   const [uploading, busy] = useState(0);
   const [zoom, setZoom] = useState(100);
   const [term, search] = useState("");
+  const [snapGuides, setSnapGuides] = useState<SnapGuide[]>([]);
+  const guidesKey = useRef("");
+  const dragSnap = useRef<Map<string, XYPosition> | null>(null);
   const selected = doc.nodes.filter((n) => n.selected);
   const current = selected.length === 1 ? selected[0] : undefined;
   const wire = doc.edges.find((e) => e.selected);
@@ -182,10 +188,31 @@ export function Editor({ initial, go, projects, openFile }: PageProps & { initia
     );
   }
   const updateCard = useStableCallback(update);
+  function setGuides(next: SnapGuide[]) {
+    const key = next.length ? JSON.stringify(next) : "";
+    if (key === guidesKey.current) return;
+    guidesKey.current = key;
+    setSnapGuides(next);
+  }
+  const fitCard = useStableCallback((id: string, height: number) => {
+    const node = stateRef.current.doc.nodes.find((candidate) => candidate.id === id);
+    if (!node || Math.abs(node.height - height) < 0.75) return;
+    change(
+      (d) => ({
+        ...d,
+        nodes: d.nodes.map((candidate) =>
+          candidate.id === id ? { ...candidate, height } : candidate,
+        ),
+      }),
+      "fit",
+      "auto",
+    );
+  });
   const actions = {
     editing,
     edit,
     update: updateCard,
+    fit: fitCard,
     notify,
     openFile: (value: string) => {
       if (!value || (!value.startsWith("/") && !doc.project)) {
@@ -567,6 +594,14 @@ export function Editor({ initial, go, projects, openFile }: PageProps & { initia
             zoomOnScroll={false}
             zoomOnDoubleClick={false}
             onMoveEnd={(_, v) => setZoom(Math.round(v.zoom * 100))}
+            onNodeDragStart={() => {
+              dragSnap.current = null;
+              setGuides([]);
+            }}
+            onNodeDragStop={() => {
+              dragSnap.current = null;
+              setGuides([]);
+            }}
             onPaneClick={() => {
               show(null);
               edit(null);
@@ -579,8 +614,94 @@ export function Editor({ initial, go, projects, openFile }: PageProps & { initia
               const view = changes.every(
                 (c) => c.type === "select" || (c.type === "dimensions" && !c.setAttributes),
               );
+              let effective = changes;
+              const dragging = changes.filter(
+                (c): c is Extract<NodeChange<Card>, { type: "position" }> =>
+                  c.type === "position" && c.dragging === true && c.position !== undefined,
+              );
+              if (dragging.length > 0) {
+                if (prefs.guides !== false) {
+                  const nodes = stateRef.current.doc.nodes;
+                  const movingIds = new Set(dragging.map((c) => c.id));
+                  const moving: SnapBox[] = [];
+                  for (const c of dragging) {
+                    const node = nodes.find((candidate) => candidate.id === c.id);
+                    if (node && c.position)
+                      moving.push({
+                        id: node.id,
+                        x: c.position.x,
+                        y: c.position.y,
+                        width: node.width,
+                        height: node.height,
+                      });
+                  }
+                  const stationary: SnapBox[] = nodes
+                    .filter((node) => !movingIds.has(node.id))
+                    .map((node) => ({
+                      id: node.id,
+                      x: node.position.x,
+                      y: node.position.y,
+                      width: node.width,
+                      height: node.height,
+                    }));
+                  const result =
+                    moving.length > 0 && stationary.length > 0
+                      ? computeSnap(
+                          moving,
+                          stationary,
+                          Math.min(48, 10 / Math.max(0.1, flow.getZoom())),
+                        )
+                      : { dx: 0, dy: 0, guides: [] };
+                  if (result.dx !== 0 || result.dy !== 0)
+                    effective = changes.map((c) =>
+                      c.type === "position" &&
+                      c.dragging === true &&
+                      c.position &&
+                      movingIds.has(c.id)
+                        ? {
+                            ...c,
+                            position: {
+                              x: c.position.x + result.dx,
+                              y: c.position.y + result.dy,
+                            },
+                          }
+                        : c,
+                    );
+                  const finalPositions = new Map<string, XYPosition>();
+                  for (const c of effective) {
+                    if (
+                      c.type === "position" &&
+                      c.dragging === true &&
+                      c.position &&
+                      movingIds.has(c.id)
+                    )
+                      finalPositions.set(c.id, c.position);
+                  }
+                  dragSnap.current = finalPositions;
+                  setGuides(result.guides);
+                }
+              } else if (
+                dragSnap.current &&
+                changes.some(
+                  (c) =>
+                    c.type === "position" &&
+                    c.dragging === false &&
+                    c.position !== undefined &&
+                    dragSnap.current?.has(c.id),
+                )
+              ) {
+                const snapped = dragSnap.current;
+                effective = changes.map((c) => {
+                  if (c.type === "position" && c.dragging === false && c.position) {
+                    const position = snapped.get(c.id);
+                    if (position) return { ...c, position };
+                  }
+                  return c;
+                });
+                dragSnap.current = null;
+              }
               change(
-                (d) => ({ ...d, nodes: applyNodeChanges(changes, d.nodes) }),
+                (d) => ({ ...d, nodes: applyNodeChanges(effective, d.nodes) }),
                 "move",
                 view ? "view" : "normal",
               );
@@ -607,6 +728,7 @@ export function Editor({ initial, go, projects, openFile }: PageProps & { initia
                 maskColor="color-mix(in srgb,var(--background) 65%,transparent)"
               />
             )}
+            <SnapGuides guides={snapGuides} />
           </ReactFlow>
         </CardActions.Provider>
         {mode === "pen" && <Drawing onFinish={(card) => insert([card])} />}
